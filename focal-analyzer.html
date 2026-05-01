@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fokal Nöqtə Analizatoru</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0b0b0e;
+    --surf:     #111116;
+    --surf2:    #18181f;
+    --border:   #252530;
+    --border2:  #32323f;
+    --p1:       #ff5533;
+    --p2:       #ffcc44;
+    --good:     #00e5a0;
+    --txt:      #dddde8;
+    --muted:    #6b6b88;
+    --dim:      #3a3a4a;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ─────────────────────────────────────────── */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surf);
+  }
+
+  .brand { display: flex; align-items: center; gap: 12px; }
+
+  .brand-icon {
+    width: 36px; height: 36px;
+    flex-shrink: 0;
+  }
+
+  .brand-text h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1.5px;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .brand-text p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Upload button */
+  .upload-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    background: var(--p1);
+    color: #fff;
+    font-family: 'Barlow', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.12s;
+    white-space: nowrap;
+  }
+  .upload-label:hover { opacity: 0.88; transform: translateY(-1px); }
+  .upload-label:active { transform: translateY(0); }
+  #fileInput { display: none; }
+
+  /* Algo switcher */
+  .algo-group {
+    display: flex;
+    background: var(--surf2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .algo-btn {
+    padding: 8px 14px;
+    font-family: 'Barlow', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .algo-btn.active { background: var(--border2); color: var(--txt); }
+  .algo-btn:hover:not(.active) { color: var(--txt); background: var(--border); }
+
+  /* Lang switcher */
+  .lang-group {
+    display: flex;
+    gap: 2px;
+    background: var(--surf2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px;
+  }
+  .lang-btn {
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .lang-btn.active { background: var(--border2); color: var(--txt); }
+  .lang-btn:hover:not(.active) { color: var(--txt); }
+
+  /* ── DROP ZONE ──────────────────────────────────────── */
+  .drop-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 80px 40px;
+    text-align: center;
+    border: 2px dashed var(--border2);
+    border-radius: 12px;
+    margin: 40px auto;
+    max-width: 560px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .drop-zone.dragover { border-color: var(--p1); background: rgba(255,85,51,0.04); }
+
+  .drop-icon {
+    width: 56px; height: 56px;
+    opacity: 0.25;
+  }
+
+  .drop-zone h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 2px;
+    color: #fff;
+    opacity: 0.5;
+  }
+
+  .drop-zone p { font-size: 12px; color: var(--muted); }
+
+  /* ── MAIN LAYOUT ────────────────────────────────────── */
+  .main { display: flex; height: calc(100vh - 73px); }
+
+  .canvas-side {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .canvas-wrapper {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: #080809;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #mainCanvas {
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+    border-radius: 4px;
+    box-shadow: 0 8px 48px rgba(0,0,0,0.8);
+  }
+
+  #compareSlider {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: ew-resize;
+    z-index: 10;
+  }
+
+  .slider-hint {
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    color: rgba(255,255,255,0.85);
+    font-size: 11px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 20;
+    transition: opacity 0.8s;
+  }
+  .slider-hint.hidden { opacity: 0; pointer-events: none; }
+
+  /* Grid toolbar */
+  .grid-toolbar {
+    display: flex;
+    gap: 6px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surf);
+    flex-wrap: wrap;
+  }
+
+  .grid-toolbar-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    align-self: center;
+    margin-right: 4px;
+  }
+
+  .grid-btn {
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .grid-btn.active {
+    background: rgba(0,229,160,0.12);
+    border-color: var(--good);
+    color: var(--good);
+  }
+  .grid-btn:hover:not(.active) { border-color: var(--muted); color: var(--txt); }
+
+  /* ── RESULTS PANEL ──────────────────────────────────── */
+  .results-panel {
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    background: var(--surf);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+  .results-panel::-webkit-scrollbar { width: 4px; }
+  .results-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .results-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .results-empty svg { opacity: 0.15; }
+
+  .panel-section {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 12px;
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .stat-card {
+    flex: 1;
+    background: var(--surf2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .stat-card .label {
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .stat-card .value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--good);
+  }
+
+  .stat-card .unit {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Focal point card */
+  .fp-card {
+    border-radius: 8px;
+    border: 1px solid;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .fp-card:last-child { margin-bottom: 0; }
+  .fp-card.p1 { background: rgba(255,85,51,0.06); border-color: rgba(255,85,51,0.25); }
+  .fp-card.p2 { background: rgba(255,204,68,0.05); border-color: rgba(255,204,68,0.2); }
+
+  .fp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .fp-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fp-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .p1 .fp-dot { background: var(--p1); box-shadow: 0 0 6px rgba(255,85,51,0.6); }
+  .p2 .fp-dot { background: var(--p2); box-shadow: 0 0 6px rgba(255,204,68,0.5); }
+
+  .fp-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .p1 .fp-name { color: var(--p1); }
+  .p2 .fp-name { color: var(--p2); }
+
+  .fp-badge {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .badge-high  { background: rgba(0,229,160,0.15); color: var(--good); }
+  .badge-mid   { background: rgba(255,204,68,0.12); color: var(--p2); }
+  .badge-low   { background: rgba(255,85,51,0.12); color: var(--p1); }
+
+  .fp-pct-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .fp-pct-bar {
+    flex: 1;
+    height: 3px;
+    background: var(--border2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .fp-pct-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.6s ease;
+  }
+  .p1 .fp-pct-fill { background: var(--p1); }
+  .p2 .fp-pct-fill { background: var(--p2); }
+
+  .fp-pct-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+    min-width: 32px;
+    text-align: right;
+  }
+  .p1 .fp-pct-num { color: var(--p1); }
+  .p2 .fp-pct-num { color: var(--p2); }
+
+  .fp-desc {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .fp-desc strong { color: var(--txt); font-weight: 600; }
+
+  /* Recommendation */
+  .rec-box {
+    background: var(--surf2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .rec-box .rec-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--good);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .rec-box p {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  /* Info note */
+  .info-note {
+    font-size: 10.5px;
+    color: var(--dim);
+    line-height: 1.5;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+  }
+
+  /* ── LOADING OVERLAY ────────────────────────────────── */
+  .loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: rgba(8,8,9,0.96);
+    backdrop-filter: blur(4px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+  .loading-overlay.visible { display: flex; }
+
+  .loading-ring-wrap { position: relative; width: 100px; height: 100px; }
+
+  .ring-bg, .ring-active {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .ring-pct {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--p1);
+  }
+
+  .loading-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: var(--txt);
+  }
+
+  .loading-status {
+    font-size: 12px;
+    color: var(--muted);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── DROP ZONE WRAPPER ──────────────────────────────── */
+  #dropPage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 73px);
+    padding: 40px 20px;
+  }
+
+  #appPage { display: none; }
+  #appPage.visible { display: flex; flex-direction: column; height: calc(100vh - 73px); }
+
+  /* ── RESPONSIVE ─────────────────────────────────────── */
+  @media (max-width: 700px) {
+    .header { padding: 14px 16px; }
+    .results-panel { width: 100%; border-top: 1px solid var(--border); height: auto; max-height: 45vh; }
+    .main { flex-direction: column; height: auto; }
+    .canvas-side { height: 55vw; min-height: 240px; }
+  }
+
+  /* Credits */
+  .credits {
+    font-size: 10px;
+    color: var(--dim);
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .credits a { color: var(--muted); text-decoration: none; }
+  .credits a:hover { color: var(--txt); }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────── -->
+<header class="header">
+  <div class="brand">
+    <svg class="brand-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="10" fill="#ff5533"/>
+      <path d="M 65 18 A 40 40 0 0 1 82 35 M 82 65 A 40 40 0 0 1 65 82 M 35 82 A 40 40 0 0 1 18 65 M 18 35 A 40 40 0 0 1 35 18"
+        fill="none" stroke="#ff5533" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+      <g fill="none" stroke="#ff5533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.4">
+        <path d="M50 6 L50 28 M39 19 L50 28 L61 19"/>
+        <path d="M50 94 L50 72 M39 81 L50 72 L61 81"/>
+        <path d="M6 50 L28 50 M19 39 L28 50 L19 61"/>
+        <path d="M94 50 L72 50 M81 39 L72 50 L81 61"/>
+      </g>
+    </svg>
+    <div class="brand-text">
+      <h1 data-i18n="title">Fokal Nöqtə Analizatoru</h1>
+      <p data-i18n="subtitle_short">Kompozisiya · İstilik Xəritəsi · AI Analiz</p>
+    </div>
+  </div>
+
+  <div class="header-controls">
+    <label class="upload-label" for="fileInput">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+      </svg>
+      <span data-i18n="upload">Şəkil Yüklə</span>
+    </label>
+    <input type="file" id="fileInput" accept="image/*">
+
+    <div class="algo-group">
+      <button class="algo-btn active" data-algo="standard" data-i18n="algo_std">Standart</button>
+      <button class="algo-btn" data-algo="dynamic" data-i18n="algo_dyn">Dinamik</button>
+    </div>
+
+    <div class="lang-group">
+      <button class="lang-btn active" data-lang="az">AZ</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+      <button class="lang-btn" data-lang="ru">RU</button>
+    </div>
+  </div>
+</header>
+
+<!-- ── DROP PAGE ────────────────────────────────── -->
+<div id="dropPage">
+  <div class="drop-zone" id="dropZone">
+    <svg class="drop-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="8" y="8" width="48" height="48" rx="4"/>
+      <circle cx="24" cy="24" r="6"/>
+      <path d="M8 44 l14-14 10 10 8-10 16 14"/>
+    </svg>
+    <h2 data-i18n="drop_title">ŞƏKİL YÜKLƏYIN</h2>
+    <p data-i18n="drop_sub">Sürükleyin və buraxın və ya klikləyin · JPG, PNG, WEBP</p>
+  </div>
+</div>
+
+<!-- ── APP PAGE ─────────────────────────────────── -->
+<div id="appPage">
+  <div class="main">
+
+    <!-- Canvas Side -->
+    <div class="canvas-side">
+      <!-- Loading overlay -->
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-ring-wrap">
+          <svg class="ring-bg" viewBox="0 0 36 36">
+            <path stroke-width="3" stroke="#252530" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+          </svg>
+          <svg class="ring-active" viewBox="0 0 36 36">
+            <path id="loadingRing" stroke-dasharray="0, 100" stroke-width="3" stroke-linecap="round"
+              stroke="#ff5533" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+          </svg>
+          <div class="ring-pct" id="loadingPct">0%</div>
+        </div>
+        <div class="loading-title" data-i18n="loading_title">ANALİZ EDİLİR</div>
+        <div class="loading-status" id="loadingStatus" data-i18n="l_pixels">Piksellər oxunur...</div>
+      </div>
+
+      <!-- Canvas wrapper -->
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <canvas id="mainCanvas"></canvas>
+        <input type="range" id="compareSlider" min="0" max="100" value="50">
+        <div class="slider-hint" id="sliderHint" data-i18n="slider_hint">Sürüşdürün: orijinal ↔ heatmap</div>
+      </div>
+
+      <!-- Grid toolbar -->
+      <div class="grid-toolbar" id="gridToolbar">
+        <span class="grid-toolbar-label" data-i18n="grid_label">Setka</span>
+        <button class="grid-btn" data-grid="thirds" data-i18n="g_thirds">Üçlər</button>
+        <button class="grid-btn" data-grid="golden" data-i18n="g_golden">Qızıl Nisbət</button>
+        <button class="grid-btn" data-grid="spiral" data-i18n="g_spiral">Spiral</button>
+        <button class="grid-btn" data-grid="triangle" data-i18n="g_triangle">Üçbucaq</button>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="results-panel" id="resultsPanel">
+      <div class="results-empty" id="resultsEmpty">
+        <svg width="40" height="40" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="32" cy="32" r="20"/>
+          <circle cx="32" cy="32" r="6"/>
+          <line x1="32" y1="4" x2="32" y2="12"/>
+          <line x1="32" y1="52" x2="32" y2="60"/>
+          <line x1="4" y1="32" x2="12" y2="32"/>
+          <line x1="52" y1="32" x2="60" y2="32"/>
+        </svg>
+        <span data-i18n="results_empty">Analiz nəticələri burada görünəcək</span>
+      </div>
+
+      <div id="resultsContent" style="display:none;">
+        <!-- Overall stats -->
+        <div class="panel-section">
+          <div class="section-label" data-i18n="sec_overall">Ümumi Analiz</div>
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="label" data-i18n="appeal">Baxımlılıq</div>
+              <div class="value" id="appealVal">—</div>
+              <div class="unit">%</div>
+            </div>
+            <div class="stat-card">
+              <div class="label" data-i18n="view_time">İzlənmə</div>
+              <div class="value" id="viewTimeVal">—</div>
+              <div class="unit" data-i18n="sec">san.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Focal points -->
+        <div class="panel-section" id="focalCardsSection">
+          <div class="section-label" data-i18n="sec_focal">Fokal Nöqtələr</div>
+          <div id="focalCards"></div>
+        </div>
+
+        <!-- Dual focus warning -->
+        <div class="panel-section" id="dualSection" style="display:none;">
+          <div class="rec-box">
+            <div class="rec-title" data-i18n="dual_title">İkili Fokus ⚠</div>
+            <p data-i18n="dual_desc">P1 və P2 çox yaxın faiz göstərir. Bu, gözü yoraraq diqqəti böləcək.</p>
+          </div>
+        </div>
+
+        <div class="info-note" data-i18n="info_note">
+          Bu göstəricilər <strong>rəng kontrast</strong> və <strong>mərkəz çəkisi</strong> analizinə əsaslanan riyazi təxminlərdir.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="credits">
+    <span>Alqoritm tərəfindən</span>
+    <a href="https://www.instagram.com/emils.mv/" target="_blank" rel="noopener">Emil Ismailov</a>
+    <span>·</span>
+    <span>Yenidən qurulmuş versiya</span>
+  </div>
+</div>
+
+<script>
+// ── TRANSLATIONS ─────────────────────────────────────────────────────────
+const T = {
+  az: {
+    title: 'Fokal Nöqtə Analizatoru',
+    subtitle_short: 'Kompozisiya · İstilik Xəritəsi · AI Analiz',
+    upload: 'Şəkil Yüklə',
+    algo_std: 'Standart',
+    algo_dyn: 'Dinamik',
+    drop_title: 'ŞƏKİL YÜKLƏYIN',
+    drop_sub: 'Sürükləyin və buraxın və ya klikləyin · JPG, PNG, WEBP',
+    loading_title: 'ANALİZ EDİLİR',
+    l_pixels: 'Piksellər oxunur...',
+    l_saliency: 'Gözə çarpma analiz edilir...',
+    l_heatmap: 'İstilik xəritəsi hesablanır...',
+    l_cluster: 'Vizual mərkəzlər qruplaşdırılır...',
+    l_done: 'Nəticələr hazırlanır...',
+    slider_hint: 'Sürüşdürün: orijinal ↔ heatmap',
+    grid_label: 'Setka',
+    g_thirds: 'Üçlər',
+    g_golden: 'Qızıl Nisbət',
+    g_spiral: 'Spiral',
+    g_triangle: 'Üçbucaq',
+    sec_overall: 'Ümumi Analiz',
+    appeal: 'Baxımlılıq',
+    view_time: 'İzlənmə',
+    sec: 'san.',
+    sec_focal: 'Fokal Nöqtələr',
+    results_empty: 'Analiz nəticələri burada görünəcək',
+    target: 'Hədəf',
+    badge_high: 'Yüksək Dəqiqlik',
+    badge_mid: 'Orta Rəqabət',
+    badge_low: 'Zəif Təsir',
+    state_strong: '<strong>çox güclü və dominantdır.</strong> Digər detalları kölgədə qoya bilər.',
+    state_ideal: '<strong>ideal və balanslıdır.</strong> İzləyici hara baxacağını dərhal bilir.',
+    state_weak: '<strong>zəifdir.</strong> Kompozisiyada rəqabət aparan çoxlu detal var.',
+    anchor: 'Bu ərazi şəklin əsas vizual lövbəridir. Fokal güc',
+    rec_comp: 'Əsas hədəflə rəqabət aparan güclü detallar var. Periferiyada rəng doyumunu və ya parlaqlığı azaltmağa çalışın ki, bütün diqqət P1-ə cəmlənsin.',
+    rec_center: 'Əsas obyekt mərkəzdən uzaqdır. Boş tərəfə yüngül fon detalı əlavə edin və ya setka ilə obyekti kəsişmə nöqtələrinə yerləşdirin.',
+    rec_dom: 'Əsas obyekt (P1) çox dominant görünür. Mikrokontrastı bir az azaldın və ya fon ilə əlaqəni gücləndir.',
+    rec_good: 'Əsas hədəf rəqabətsiz və mərkəzə yaxındır. Daha peşəkar görünüş üçün setkaları aktiv edərək, hədəfin dəqiq həndəsi nöqtədə yerləşdiyini yoxlayın.',
+    dual_title: 'İkili Fokus ⚠',
+    dual_desc: 'P1 və P2 çox yaxın faiz göstərir. Bu, gözü yoraraq diqqəti böləcək.',
+    rec_title: 'Harmoniyanı artırmaq üçün tövsiyə:',
+    info_note: 'Bu göstəricilər <strong>rəng kontrast</strong> və <strong>mərkəz çəkisi</strong> analizinə əsaslanan riyazi təxminlərdir.',
+  },
+  en: {
+    title: 'Focal Point Analyzer',
+    subtitle_short: 'Composition · Heatmap · Visual Analysis',
+    upload: 'Upload Image',
+    algo_std: 'Standard',
+    algo_dyn: 'Dynamic',
+    drop_title: 'UPLOAD AN IMAGE',
+    drop_sub: 'Drag & drop or click · JPG, PNG, WEBP',
+    loading_title: 'ANALYZING',
+    l_pixels: 'Reading pixels...',
+    l_saliency: 'Analyzing visual saliency...',
+    l_heatmap: 'Computing heatmap...',
+    l_cluster: 'Clustering visual centers...',
+    l_done: 'Preparing results...',
+    slider_hint: 'Drag: original ↔ heatmap',
+    grid_label: 'Grid',
+    g_thirds: 'Thirds',
+    g_golden: 'Golden Ratio',
+    g_spiral: 'Spiral',
+    g_triangle: 'Triangle',
+    sec_overall: 'Overall Analysis',
+    appeal: 'Appeal',
+    view_time: 'View Time',
+    sec: 'sec.',
+    sec_focal: 'Focal Points',
+    results_empty: 'Analysis results will appear here',
+    target: 'Target',
+    badge_high: 'High Accuracy',
+    badge_mid: 'Mid Rivalry',
+    badge_low: 'Weak Effect',
+    state_strong: '<strong>very strong and dominant.</strong> May overshadow other details.',
+    state_ideal: '<strong>ideal and balanced.</strong> The viewer immediately knows where to look.',
+    state_weak: '<strong>weak.</strong> Many competing elements in the composition.',
+    anchor: 'This area is the primary visual anchor. Current focal power is',
+    rec_comp: 'Strong details compete with the main target. Try reducing color saturation or brightness of peripheral objects to focus all attention on P1.',
+    rec_center: 'Main subject is off-center. Add a subtle background detail on the empty side, or use grids to place the subject on intersection points.',
+    rec_dom: 'Main subject (P1) is too dominant. Try slightly reducing micro-contrast on the subject or strengthening its connection to the background.',
+    rec_good: 'Your main target is unrivaled and close to center. Enable grids to ensure the subject is at an exact geometric or golden section point for a more professional look.',
+    dual_title: 'Dual Focus ⚠',
+    dual_desc: 'P1 and P2 percentages are very close. If not intentional, this will tire the eye and split attention.',
+    rec_title: 'Recommendation to improve harmony:',
+    info_note: 'These scores are mathematical estimates based on <strong>color contrast</strong> and <strong>center weight</strong> analysis.',
+  },
+  ru: {
+    title: 'Анализатор Фокусных Точек',
+    subtitle_short: 'Композиция · Тепловая карта · Анализ',
+    upload: 'Загрузить',
+    algo_std: 'Стандарт',
+    algo_dyn: 'Динамика',
+    drop_title: 'ЗАГРУЗИТЕ ИЗОБРАЖЕНИЕ',
+    drop_sub: 'Перетащите или нажмите · JPG, PNG, WEBP',
+    loading_title: 'АНАЛИЗ',
+    l_pixels: 'Чтение пикселей...',
+    l_saliency: 'Анализ заметности...',
+    l_heatmap: 'Вычисление тепловой карты...',
+    l_cluster: 'Кластеризация центров...',
+    l_done: 'Подготовка результатов...',
+    slider_hint: 'Перетащите: оригинал ↔ тепловая карта',
+    grid_label: 'Сетка',
+    g_thirds: 'Трети',
+    g_golden: 'Золотое сечение',
+    g_spiral: 'Спираль',
+    g_triangle: 'Треугольник',
+    sec_overall: 'Общий анализ',
+    appeal: 'Привлекательность',
+    view_time: 'Время просмотра',
+    sec: 'сек.',
+    sec_focal: 'Фокусные точки',
+    results_empty: 'Результаты анализа появятся здесь',
+    target: 'Цель',
+    badge_high: 'Высокая точность',
+    badge_mid: 'Средняя конкуренция',
+    badge_low: 'Слабый эффект',
+    state_strong: '<strong>очень сильная и доминирующая.</strong> Может затмить другие детали.',
+    state_ideal: '<strong>идеальная и сбалансированная.</strong> Зритель сразу понимает, куда смотреть.',
+    state_weak: '<strong>слабая.</strong> В композиции много конкурирующих деталей.',
+    anchor: 'Эта область является главным визуальным якорем. Текущая фокусная сила',
+    rec_comp: 'Есть сильные детали, конкурирующие с главной целью. Попробуйте уменьшить насыщенность цвета или яркость периферийных объектов.',
+    rec_center: 'Главный объект смещён от центра. Добавьте лёгкую фоновую деталь или используйте сетки для позиционирования.',
+    rec_dom: 'Главный объект (P1) слишком доминирует. Немного уменьшите микроконтраст на объекте.',
+    rec_good: 'Главная цель вне конкуренции и близка к центру. Включите сетки, чтобы убедиться в точном позиционировании.',
+    dual_title: 'Двойной фокус ⚠',
+    dual_desc: 'Проценты P1 и P2 очень близки. Это может утомить глаз и разделить внимание.',
+    rec_title: 'Рекомендация для улучшения гармонии:',
+    info_note: 'Показатели — это математические оценки на основе анализа <strong>цветового контраста</strong> и <strong>центрального веса</strong>.',
+  }
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let lang         = 'az';
+let algo         = 'standard';
+let activeGrid   = null;
+let currentImage = null;
+let allBlocks    = [];
+let globalStats  = null;
+let focalPoints  = [];
+let blockSize    = 20;
+let animId       = null;
+let time         = 0;
+
+// Loading state
+let loadStartTime   = 0;
+let isProcessingDone = false;
+let visualProgress  = 0;
+let loadAnimFrame   = null;
+let hintTimer       = null;
+
+// ── DOM REFS ──────────────────────────────────────────────────────────────
+const canvas        = document.getElementById('mainCanvas');
+const ctx           = canvas.getContext('2d');
+const slider        = document.getElementById('compareSlider');
+const loadOverlay   = document.getElementById('loadingOverlay');
+const loadRing      = document.getElementById('loadingRing');
+const loadPct       = document.getElementById('loadingPct');
+const loadStatus    = document.getElementById('loadingStatus');
+const sliderHint    = document.getElementById('sliderHint');
+const dropPage      = document.getElementById('dropPage');
+const appPage       = document.getElementById('appPage');
+const resultsEmpty  = document.getElementById('resultsEmpty');
+const resultsContent= document.getElementById('resultsContent');
+const appealVal     = document.getElementById('appealVal');
+const viewTimeVal   = document.getElementById('viewTimeVal');
+const focalCards    = document.getElementById('focalCards');
+const dualSection   = document.getElementById('dualSection');
+
+// ── i18n ──────────────────────────────────────────────────────────────────
+function applyLang() {
+  const t = T[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (t[k] !== undefined) el.innerHTML = t[k];
+  });
+  if (focalPoints.length > 0) buildResultsUI();
+}
+
+// ── EVENT LISTENERS ───────────────────────────────────────────────────────
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (lang === btn.dataset.lang) return;
+    lang = btn.dataset.lang;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyLang();
+  });
+});
+
+document.querySelectorAll('.algo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (algo === btn.dataset.algo) return;
+    algo = btn.dataset.algo;
+    document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (globalStats) finalizeAnalysis(true);
+  });
+});
+
+document.querySelectorAll('.grid-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const g = btn.dataset.grid;
+    if (activeGrid === g) {
+      activeGrid = null;
+      btn.classList.remove('active');
+    } else {
+      activeGrid = g;
+      document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+  });
+});
+
+// File input
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) loadImage(e.target.files[0]);
+});
+
+// Drop zone
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('click', () => document.getElementById('fileInput').click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]);
+});
+
+// Upload button also triggers from upload label
+document.querySelector('.upload-label').addEventListener('click', e => {
+  e.preventDefault();
+  document.getElementById('fileInput').click();
+});
+
+// ── IMAGE LOADING ─────────────────────────────────────────────────────────
+function loadImage(file) {
+  if (!file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      currentImage = img;
+      canvas.width  = img.width;
+      canvas.height = img.height;
+
+      // Switch to app view
+      dropPage.style.display = 'none';
+      appPage.classList.add('visible');
+
+      // Reset results
+      resultsEmpty.style.display = '';
+      resultsContent.style.display = 'none';
+
+      // Start loading animation + analysis
+      startLoading();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── LOADING UI ────────────────────────────────────────────────────────────
+function startLoading() {
+  isProcessingDone = false;
+  visualProgress   = 0;
+  loadStartTime    = performance.now();
+
+  loadRing.style.strokeDasharray = '0, 100';
+  loadPct.textContent = '0%';
+  loadStatus.textContent = T[lang].l_pixels;
+
+  loadOverlay.classList.add('visible');
+
+  if (loadAnimFrame) cancelAnimationFrame(loadAnimFrame);
+  tickLoading();
+
+  setTimeout(() => startChunkedAnalysis(), 50);
+}
+
+function tickLoading() {
+  const elapsed  = performance.now() - loadStartTime;
+  const minTime  = 3000;
+  const timePct  = (elapsed / minTime) * 100;
+
+  let target = isProcessingDone
+    ? (elapsed < minTime ? timePct : 100)
+    : Math.min(timePct, 90);
+
+  visualProgress += (target - visualProgress) * 0.1;
+  const pct = Math.max(0, Math.min(100, Math.round(visualProgress)));
+
+  loadRing.style.strokeDasharray = `${pct}, 100`;
+  loadPct.textContent = `${pct}%`;
+
+  if      (pct < 30)  loadStatus.textContent = T[lang].l_pixels;
+  else if (pct < 60)  loadStatus.textContent = T[lang].l_saliency;
+  else if (pct < 85)  loadStatus.textContent = T[lang].l_heatmap;
+  else if (pct < 100) loadStatus.textContent = T[lang].l_cluster;
+  else                loadStatus.textContent = T[lang].l_done;
+
+  if (pct < 99.5 || !isProcessingDone || elapsed < minTime) {
+    loadAnimFrame = requestAnimationFrame(tickLoading);
+  } else {
+    loadPct.textContent = '100%';
+    loadRing.style.strokeDasharray = '100, 100';
+    finishLoading();
+  }
+}
+
+function finishLoading() {
+  setTimeout(() => {
+    loadOverlay.classList.remove('visible');
+
+    // Show results
+    resultsEmpty.style.display = 'none';
+    resultsContent.style.display = '';
+
+    // Show slider hint briefly
+    sliderHint.classList.remove('hidden');
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => sliderHint.classList.add('hidden'), 5000);
+
+    slider.value = 50;
+
+    if (animId) cancelAnimationFrame(animId);
+    animate();
+  }, 300);
+}
+
+// ── CORE ANALYSIS ─────────────────────────────────────────────────────────
+function startChunkedAnalysis() {
+  ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data      = imageData.data;
+  const w         = canvas.width;
+  const h         = canvas.height;
+
+  blockSize = Math.max(15, Math.floor(Math.min(w, h) / 35));
+  allBlocks = [];
+
+  let gSumR = 0, gSumG = 0, gSumB = 0, totalBlocks = 0;
+  let y = 0;
+
+  function processChunk() {
+    const endY = Math.min(y + blockSize * 6, h);
+
+    for (; y < endY; y += blockSize) {
+      for (let x = 0; x < w; x += blockSize) {
+        let sumR = 0, sumG = 0, sumB = 0, sumL = 0, sumL2 = 0, count = 0;
+
+        for (let by = 0; by < blockSize && y + by < h; by += 4) {
+          for (let bx = 0; bx < blockSize && x + bx < w; bx += 4) {
+            const i = ((y + by) * w + (x + bx)) * 4;
+            const r = data[i], g = data[i+1], b = data[i+2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            sumR += r; sumG += g; sumB += b;
+            sumL += lum; sumL2 += lum * lum;
+            count++;
+          }
+        }
+
+        if (count > 0) {
+          const mR = sumR / count, mG = sumG / count, mB = sumB / count;
+          const mL = sumL / count;
+          const variance = Math.max(0, (sumL2 / count) - (mL * mL));
+          allBlocks.push({ x: x + blockSize / 2, y: y + blockSize / 2, meanR: mR, meanG: mG, meanB: mB, variance });
+          gSumR += mR; gSumG += mG; gSumB += mB;
+          totalBlocks++;
+        }
+      }
+    }
+
+    if (y < h) {
+      requestAnimationFrame(processChunk);
+    } else {
+      globalStats = { width: w, height: h, globalMeanR: gSumR / totalBlocks, globalMeanG: gSumG / totalBlocks, globalMeanB: gSumB / totalBlocks };
+      finalizeAnalysis(false);
+    }
+  }
+
+  requestAnimationFrame(processChunk);
+}
+
+function finalizeAnalysis(isInstant = false) {
+  if (!globalStats) return;
+  const { width: w, height: h, globalMeanR, globalMeanG, globalMeanB } = globalStats;
+
+  const cx     = w / 2;
+  const cy     = h / 2;
+  const maxD   = Math.hypot(cx, cy);
+
+  // Score each block
+  for (const blk of allBlocks) {
+    const colorDiff = Math.hypot(blk.meanR - globalMeanR, blk.meanG - globalMeanG, blk.meanB - globalMeanB);
+    const uniqueness = colorDiff * colorDiff * 0.4;
+
+    if (algo === 'standard') {
+      const d = Math.hypot(blk.x - cx, blk.y - cy);
+      const cw = 1 - (d / maxD) * 0.5;
+      blk.score = (blk.variance + uniqueness) * cw;
+    } else {
+      const pts = [
+        { x: w/3, y: h/3 }, { x: 2*w/3, y: h/3 },
+        { x: w/3, y: 2*h/3 }, { x: 2*w/3, y: 2*h/3 }
+      ];
+      let minD = Infinity;
+      for (const p of pts) { const d = Math.hypot(blk.x - p.x, blk.y - p.y); if (d < minD) minD = d; }
+      const tw = 1 - (minD / maxD) * 0.8;
+      blk.score = (blk.variance * 1.5 + uniqueness * 0.2) * Math.max(0.2, tw);
+    }
+  }
+
+  // Cluster
+  const sorted     = [...allBlocks].sort((a, b) => b.score - a.score);
+  const mergeDist  = Math.min(w, h) * 0.25;
+  const clusters   = [];
+
+  for (const blk of sorted) {
+    let merged = false;
+    for (const cl of clusters) {
+      if (Math.hypot(blk.x - cl.x, blk.y - cl.y) < mergeDist) {
+        cl.score += blk.score;
+        merged = true;
+        break;
+      }
+    }
+    if (!merged) clusters.push({ x: blk.x, y: blk.y, score: blk.score, phase: Math.random() * Math.PI * 2 });
+  }
+
+  clusters.sort((a, b) => b.score - a.score);
+  focalPoints = clusters.slice(0, 2);
+
+  buildResultsUI();
+
+  if (!isInstant) isProcessingDone = true;
+}
+
+// ── RESULTS UI ────────────────────────────────────────────────────────────
+function buildResultsUI() {
+  if (!focalPoints.length) return;
+  const t = T[lang];
+
+  const totalScore = focalPoints.reduce((s, p) => s + p.score, 0);
+  const maxScore   = focalPoints[0].score;
+
+  // Appeal score
+  const focusClarity = maxScore / totalScore;
+  let appealScore = Math.round(focusClarity * 100 * 0.7 + 40);
+  if (focalPoints.length > 3) appealScore -= focalPoints.length * 3;
+  appealScore = Math.max(35, Math.min(98, appealScore));
+  const estSec = (2.5 + focalPoints.length * 0.5 + (appealScore / 100) * 3).toFixed(1);
+
+  appealVal.textContent  = appealScore;
+  viewTimeVal.textContent = estSec;
+
+  // Focal point cards
+  focalCards.innerHTML = '';
+  focalPoints.forEach((fp, i) => {
+    fp.percentage = Math.round((fp.score / totalScore) * 100);
+    const isP1 = i === 0;
+    const cls  = isP1 ? 'p1' : 'p2';
+
+    // Badge
+    let badge = '';
+    if      (fp.percentage > 50) badge = `<span class="fp-badge badge-high">${t.badge_high}</span>`;
+    else if (fp.percentage > 30) badge = `<span class="fp-badge badge-mid">${t.badge_mid}</span>`;
+    else                         badge = `<span class="fp-badge badge-low">${t.badge_low}</span>`;
+
+    // Description
+    let desc = '';
+    let rec  = '';
+
+    if (isP1) {
+      let stateStr = fp.percentage > 50 ? t.state_strong : fp.percentage > 30 ? t.state_ideal : t.state_weak;
+      desc = `${t.anchor} ${stateStr}`;
+
+      // Recommendation
+      const distToCenter = Math.hypot(fp.x - canvas.width/2, fp.y - canvas.height/2);
+      const centerThresh = Math.min(canvas.width, canvas.height) * 0.15;
+      const p2 = focalPoints[1];
+      const p2Diff = p2 ? Math.abs(fp.percentage - p2.percentage) : 100;
+
+      if (p2 && p2Diff < 15)        rec = t.rec_comp;
+      else if (distToCenter > centerThresh) rec = t.rec_center;
+      else if (fp.percentage > 55)   rec = t.rec_dom;
+      else                           rec = t.rec_good;
+    }
+
+    const recHtml = (isP1 && rec) ? `
+      <div class="rec-box" style="margin-top:10px">
+        <div class="rec-title">${t.rec_title}</div>
+        <p>${rec}</p>
+      </div>` : '';
+
+    focalCards.innerHTML += `
+      <div class="fp-card ${cls}">
+        <div class="fp-header">
+          <div class="fp-label">
+            <div class="fp-dot"></div>
+            <div class="fp-name">P${i+1} ${t.target}</div>
+          </div>
+          ${badge}
+        </div>
+        <div class="fp-pct-row">
+          <div class="fp-pct-bar"><div class="fp-pct-fill" style="width:${fp.percentage}%"></div></div>
+          <div class="fp-pct-num">${fp.percentage}%</div>
+        </div>
+        ${desc ? `<div class="fp-desc">${desc}</div>` : ''}
+        ${recHtml}
+      </div>`;
+  });
+
+  // Dual focus warning
+  if (focalPoints.length >= 2) {
+    const diff = Math.abs(focalPoints[0].percentage - focalPoints[1].percentage);
+    dualSection.style.display = diff < 15 ? '' : 'none';
+  }
+}
+
+// ── CANVAS ANIMATION ──────────────────────────────────────────────────────
+function animate() {
+  time += 0.03;
+
+  const sliderVal = parseFloat(slider.value);
+  const splitX    = canvas.width * (sliderVal / 100);
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+
+  // Heatmap clipped to left of slider
+  if (splitX > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, splitX, canvas.height);
+    ctx.clip();
+
+    // Dark overlay on heatmap side
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Draw block heatmap
+    const maxScore = allBlocks.length > 0 ? Math.max(...allBlocks.map(b => b.score)) : 1;
+    const mergeDist = Math.min(canvas.width, canvas.height) * 0.25;
+
+    ctx.globalCompositeOperation = 'screen';
+
+    for (const blk of allBlocks) {
+      let nearFocal = false;
+      for (const fp of focalPoints) {
+        if (Math.hypot(blk.x - fp.x, blk.y - fp.y) < mergeDist * 1.5) { nearFocal = true; break; }
+      }
+      if (!nearFocal) continue;
+
+      const normScore = blk.score / maxScore;
+      if (normScore < 0.08 || isNaN(normScore)) continue;
+
+      const heat   = Math.pow(normScore, 1.4);
+      const radius = blockSize * 4.5;
+      const hue    = Math.round((1 - heat) * 240);
+      const alpha  = Math.max(0, Math.min(1, heat * 0.55));
+
+      const grad = ctx.createRadialGradient(blk.x, blk.y, 0, blk.x, blk.y, radius);
+      grad.addColorStop(0,   `hsla(${hue},100%,50%,${alpha.toFixed(3)})`);
+      grad.addColorStop(0.4, `hsla(${hue},100%,50%,${(alpha * 0.4).toFixed(3)})`);
+      grad.addColorStop(1,   `hsla(${hue},100%,50%,0)`);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(blk.x, blk.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Focal point markers
+    ctx.globalCompositeOperation = 'source-over';
+    focalPoints.forEach((fp, i) => {
+      const pulse = Math.sin(time + fp.phase) * 1.5 + 3.5;
+
+      ctx.beginPath();
+      ctx.arc(fp.x, fp.y, pulse, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = i === 0 ? '#ff4400' : '#ffcc00';
+      ctx.shadowBlur  = 14;
+      ctx.fill();
+      ctx.shadowBlur  = 0;
+
+      const fontSize = Math.max(13, canvas.width * 0.014);
+      ctx.font = `bold ${fontSize}px 'Barlow', sans-serif`;
+      ctx.fillStyle  = '#fff';
+      ctx.shadowColor = 'rgba(0,0,0,0.9)';
+      ctx.shadowBlur  = 6;
+      ctx.fillText(`P${i+1} (${fp.percentage}%)`, fp.x + 12, fp.y + 4);
+      ctx.shadowBlur  = 0;
+    });
+
+    ctx.restore();
+  }
+
+  // Slider divider line
+  if (sliderVal > 0 && sliderVal < 100) {
+    ctx.globalCompositeOperation = 'source-over';
+    const lw = Math.max(2, canvas.width * 0.003);
+
+    ctx.beginPath();
+    ctx.moveTo(splitX, 0);
+    ctx.lineTo(splitX, canvas.height);
+    ctx.lineWidth   = lw;
+    ctx.strokeStyle = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur  = 6;
+    ctx.stroke();
+    ctx.shadowBlur  = 0;
+
+    const hr = Math.max(16, canvas.width * 0.016);
+    ctx.beginPath();
+    ctx.arc(splitX, canvas.height / 2, hr, 0, Math.PI * 2);
+    ctx.fillStyle   = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur  = 5;
+    ctx.fill();
+    ctx.shadowBlur  = 0;
+
+    ctx.fillStyle    = '#444';
+    ctx.font         = `bold ${hr}px sans-serif`;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⟨ ⟩', splitX, canvas.height / 2);
+    ctx.textAlign    = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // Grid overlay
+  if (activeGrid) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth   = Math.max(1.5, canvas.width * 0.002);
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur  = 6;
+    const W = canvas.width, H = canvas.height;
+
+    ctx.beginPath();
+    if (activeGrid === 'thirds') {
+      ctx.moveTo(W/3, 0);   ctx.lineTo(W/3, H);
+      ctx.moveTo(2*W/3, 0); ctx.lineTo(2*W/3, H);
+      ctx.moveTo(0, H/3);   ctx.lineTo(W, H/3);
+      ctx.moveTo(0, 2*H/3); ctx.lineTo(W, 2*H/3);
+
+    } else if (activeGrid === 'golden') {
+      const p = 0.381966, q = 0.618034;
+      ctx.moveTo(W*p, 0); ctx.lineTo(W*p, H);
+      ctx.moveTo(W*q, 0); ctx.lineTo(W*q, H);
+      ctx.moveTo(0, H*p); ctx.lineTo(W, H*p);
+      ctx.moveTo(0, H*q); ctx.lineTo(W, H*q);
+
+    } else if (activeGrid === 'triangle') {
+      ctx.moveTo(0, 0); ctx.lineTo(W, H);
+      const ix = (H*H*W) / (H*H + W*W);
+      const iy = (H/W) * ix;
+      ctx.moveTo(0, H); ctx.lineTo(ix, iy);
+      ctx.moveTo(W, 0); ctx.lineTo(W - ix, H - iy);
+
+    } else if (activeGrid === 'spiral') {
+      let cx = 0, cy = 0, cw = W, ch = H;
+      if (W/H > 1.618) { cw = H * 1.618; cx = (W - cw) / 2; }
+      else              { ch = W / 1.618; cy = (H - ch) / 2; }
+      let state = 0;
+      for (let i = 0; i < 12; i++) {
+        const r = (state % 2 === 0) ? ch : cw;
+        if (r < 2) break;
+        ctx.rect(cx, cy, state%2===0 ? r : cw, state%2===0 ? ch : r);
+        if      (state === 0) { ctx.arc(cx+r, cy+r, r, Math.PI, 1.5*Math.PI); cx += r; cw -= r; }
+        else if (state === 1) { ctx.arc(cx, cy+r, r, 1.5*Math.PI, 2*Math.PI); cy += r; ch -= r; }
+        else if (state === 2) { ctx.arc(cx, cy, r, 0, 0.5*Math.PI); cw -= r; }
+        else if (state === 3) { ctx.arc(cx+cw, cy, r, 0.5*Math.PI, Math.PI); ch -= r; }
+        state = (state + 1) % 4;
+      }
+    }
+
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  animId = requestAnimationFrame(animate);
+}
+</script>
+</body>
+</html>
