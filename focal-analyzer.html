@@ -1,1413 +1,3269 @@
 <!DOCTYPE html>
+
 <html lang="az">
+
 <head>
-<meta charset="UTF-8">
+
+    <meta charset="UTF-8">
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fokal Nöqtə Analizatoru</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg:       #0b0b0e;
-    --surf:     #111116;
-    --surf2:    #18181f;
-    --border:   #252530;
-    --border2:  #32323f;
-    --p1:       #ff5533;
-    --p2:       #ffcc44;
-    --good:     #00e5a0;
-    --txt:      #dddde8;
-    --muted:    #6b6b88;
-    --dim:      #3a3a4a;
-  }
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    <title>Fokal Nöqtə Analizi</title>
 
-  body {
-    background: var(--bg);
-    color: var(--txt);
-    font-family: 'Barlow', sans-serif;
-    font-size: 14px;
-    line-height: 1.5;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
+<script src="https://cdn.tailwindcss.com"></script>
 
-  /* ── HEADER ─────────────────────────────────────────── */
-  .header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 18px 28px;
-    border-bottom: 1px solid var(--border);
-    background: var(--surf);
-  }
+    <style>
 
-  .brand { display: flex; align-items: center; gap: 12px; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
 
-  .brand-icon {
-    width: 36px; height: 36px;
-    flex-shrink: 0;
-  }
+        @keyframes fadeIn {
 
-  .brand-text h1 {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 22px;
-    letter-spacing: 1.5px;
-    color: #fff;
-    line-height: 1;
-  }
-
-  .brand-text p {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-
-  .header-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  /* Upload button */
-  .upload-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 18px;
-    background: var(--p1);
-    color: #fff;
-    font-family: 'Barlow', sans-serif;
-    font-weight: 700;
-    font-size: 12px;
-    letter-spacing: 0.5px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: opacity 0.15s, transform 0.12s;
-    white-space: nowrap;
-  }
-  .upload-label:hover { opacity: 0.88; transform: translateY(-1px); }
-  .upload-label:active { transform: translateY(0); }
-  #fileInput { display: none; }
-
-  /* Algo switcher */
-  .algo-group {
-    display: flex;
-    background: var(--surf2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-  .algo-btn {
-    padding: 8px 14px;
-    font-family: 'Barlow', sans-serif;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: all 0.15s;
-    white-space: nowrap;
-  }
-  .algo-btn.active { background: var(--border2); color: var(--txt); }
-  .algo-btn:hover:not(.active) { color: var(--txt); background: var(--border); }
-
-  /* Lang switcher */
-  .lang-group {
-    display: flex;
-    gap: 2px;
-    background: var(--surf2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 3px;
-  }
-  .lang-btn {
-    padding: 5px 10px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    color: var(--muted);
-    background: transparent;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .lang-btn.active { background: var(--border2); color: var(--txt); }
-  .lang-btn:hover:not(.active) { color: var(--txt); }
-
-  /* ── DROP ZONE ──────────────────────────────────────── */
-  .drop-zone {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    padding: 80px 40px;
-    text-align: center;
-    border: 2px dashed var(--border2);
-    border-radius: 12px;
-    margin: 40px auto;
-    max-width: 560px;
-    cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
-  }
-  .drop-zone.dragover { border-color: var(--p1); background: rgba(255,85,51,0.04); }
-
-  .drop-icon {
-    width: 56px; height: 56px;
-    opacity: 0.25;
-  }
-
-  .drop-zone h2 {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 24px;
-    letter-spacing: 2px;
-    color: #fff;
-    opacity: 0.5;
-  }
-
-  .drop-zone p { font-size: 12px; color: var(--muted); }
-
-  /* ── MAIN LAYOUT ────────────────────────────────────── */
-  .main { display: flex; height: calc(100vh - 73px); }
-
-  .canvas-side {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    border-right: 1px solid var(--border);
-    overflow: hidden;
-    position: relative;
-  }
-
-  .canvas-wrapper {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background: #080809;
-    position: relative;
-    overflow: hidden;
-  }
-
-  #mainCanvas {
-    max-width: 100%;
-    max-height: 100%;
-    display: block;
-    border-radius: 4px;
-    box-shadow: 0 8px 48px rgba(0,0,0,0.8);
-  }
-
-  #compareSlider {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: ew-resize;
-    z-index: 10;
-  }
-
-  .slider-hint {
-    position: absolute;
-    bottom: 36px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(0,0,0,0.7);
-    backdrop-filter: blur(8px);
-    color: rgba(255,255,255,0.85);
-    font-size: 11px;
-    padding: 6px 16px;
-    border-radius: 20px;
-    white-space: nowrap;
-    pointer-events: none;
-    z-index: 20;
-    transition: opacity 0.8s;
-  }
-  .slider-hint.hidden { opacity: 0; pointer-events: none; }
-
-  /* Grid toolbar */
-  .grid-toolbar {
-    display: flex;
-    gap: 6px;
-    padding: 10px 16px;
-    border-top: 1px solid var(--border);
-    background: var(--surf);
-    flex-wrap: wrap;
-  }
-
-  .grid-toolbar-label {
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--dim);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    align-self: center;
-    margin-right: 4px;
-  }
-
-  .grid-btn {
-    padding: 5px 12px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    background: transparent;
-    border: 1px solid var(--border2);
-    border-radius: 20px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .grid-btn.active {
-    background: rgba(0,229,160,0.12);
-    border-color: var(--good);
-    color: var(--good);
-  }
-  .grid-btn:hover:not(.active) { border-color: var(--muted); color: var(--txt); }
-
-  /* ── RESULTS PANEL ──────────────────────────────────── */
-  .results-panel {
-    width: 300px;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    background: var(--surf);
-    scrollbar-width: thin;
-    scrollbar-color: var(--border2) transparent;
-  }
-  .results-panel::-webkit-scrollbar { width: 4px; }
-  .results-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
-
-  .results-empty {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 40px 24px;
-    text-align: center;
-    color: var(--muted);
-    font-size: 12px;
-  }
-
-  .results-empty svg { opacity: 0.15; }
-
-  .panel-section {
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .section-label {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-bottom: 12px;
-  }
-
-  /* Stats row */
-  .stats-row {
-    display: flex;
-    gap: 12px;
-  }
-
-  .stat-card {
-    flex: 1;
-    background: var(--surf2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 12px 14px;
-  }
-
-  .stat-card .label {
-    font-size: 10px;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-
-  .stat-card .value {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 26px;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--good);
-  }
-
-  .stat-card .unit {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-
-  /* Focal point card */
-  .fp-card {
-    border-radius: 8px;
-    border: 1px solid;
-    padding: 14px;
-    margin-bottom: 10px;
-  }
-  .fp-card:last-child { margin-bottom: 0; }
-  .fp-card.p1 { background: rgba(255,85,51,0.06); border-color: rgba(255,85,51,0.25); }
-  .fp-card.p2 { background: rgba(255,204,68,0.05); border-color: rgba(255,204,68,0.2); }
-
-  .fp-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }
-
-  .fp-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .fp-dot {
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .p1 .fp-dot { background: var(--p1); box-shadow: 0 0 6px rgba(255,85,51,0.6); }
-  .p2 .fp-dot { background: var(--p2); box-shadow: 0 0 6px rgba(255,204,68,0.5); }
-
-  .fp-name {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .p1 .fp-name { color: var(--p1); }
-  .p2 .fp-name { color: var(--p2); }
-
-  .fp-badge {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    padding: 2px 7px;
-    border-radius: 3px;
-    text-transform: uppercase;
-  }
-  .badge-high  { background: rgba(0,229,160,0.15); color: var(--good); }
-  .badge-mid   { background: rgba(255,204,68,0.12); color: var(--p2); }
-  .badge-low   { background: rgba(255,85,51,0.12); color: var(--p1); }
-
-  .fp-pct-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-
-  .fp-pct-bar {
-    flex: 1;
-    height: 3px;
-    background: var(--border2);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-  .fp-pct-fill {
-    height: 100%;
-    border-radius: 2px;
-    transition: width 0.6s ease;
-  }
-  .p1 .fp-pct-fill { background: var(--p1); }
-  .p2 .fp-pct-fill { background: var(--p2); }
-
-  .fp-pct-num {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 12px;
-    font-weight: 600;
-    flex-shrink: 0;
-    min-width: 32px;
-    text-align: right;
-  }
-  .p1 .fp-pct-num { color: var(--p1); }
-  .p2 .fp-pct-num { color: var(--p2); }
-
-  .fp-desc {
-    font-size: 11.5px;
-    color: var(--muted);
-    line-height: 1.55;
-  }
-  .fp-desc strong { color: var(--txt); font-weight: 600; }
-
-  /* Recommendation */
-  .rec-box {
-    background: var(--surf2);
-    border: 1px solid var(--border2);
-    border-radius: 8px;
-    padding: 12px 14px;
-    margin-top: 12px;
-  }
-  .rec-box .rec-title {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    color: var(--good);
-    text-transform: uppercase;
-    margin-bottom: 6px;
-  }
-  .rec-box p {
-    font-size: 11.5px;
-    color: var(--muted);
-    line-height: 1.55;
-  }
-
-  /* Info note */
-  .info-note {
-    font-size: 10.5px;
-    color: var(--dim);
-    line-height: 1.5;
-    padding: 16px 20px;
-    border-top: 1px solid var(--border);
-    margin-top: auto;
-  }
-
-  /* ── LOADING OVERLAY ────────────────────────────────── */
-  .loading-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 50;
-    background: rgba(8,8,9,0.96);
-    backdrop-filter: blur(4px);
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-  }
-  .loading-overlay.visible { display: flex; }
-
-  .loading-ring-wrap { position: relative; width: 100px; height: 100px; }
-
-  .ring-bg, .ring-active {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .ring-pct {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--p1);
-  }
-
-  .loading-title {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 20px;
-    letter-spacing: 2px;
-    color: var(--txt);
-  }
-
-  .loading-status {
-    font-size: 12px;
-    color: var(--muted);
-    animation: pulse 1.6s ease-in-out infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
-  }
-
-  /* ── DROP ZONE WRAPPER ──────────────────────────────── */
-  #dropPage {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: calc(100vh - 73px);
-    padding: 40px 20px;
-  }
-
-  #appPage { display: none; }
-  #appPage.visible { display: flex; flex-direction: column; height: calc(100vh - 73px); }
-
-  /* ── RESPONSIVE ─────────────────────────────────────── */
-  @media (max-width: 700px) {
-    .header { padding: 14px 16px; }
-    .results-panel { width: 100%; border-top: 1px solid var(--border); height: auto; max-height: 45vh; }
-    .main { flex-direction: column; height: auto; }
-    .canvas-side { height: 55vw; min-height: 240px; }
-  }
-
-  /* Credits */
-  .credits {
-    font-size: 10px;
-    color: var(--dim);
-    padding: 10px 20px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .credits a { color: var(--muted); text-decoration: none; }
-  .credits a:hover { color: var(--txt); }
-</style>
-</head>
-<body>
-
-<!-- ── HEADER ──────────────────────────────────── -->
-<header class="header">
-  <div class="brand">
-    <svg class="brand-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="50" cy="50" r="10" fill="#ff5533"/>
-      <path d="M 65 18 A 40 40 0 0 1 82 35 M 82 65 A 40 40 0 0 1 65 82 M 35 82 A 40 40 0 0 1 18 65 M 18 35 A 40 40 0 0 1 35 18"
-        fill="none" stroke="#ff5533" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
-      <g fill="none" stroke="#ff5533" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.4">
-        <path d="M50 6 L50 28 M39 19 L50 28 L61 19"/>
-        <path d="M50 94 L50 72 M39 81 L50 72 L61 81"/>
-        <path d="M6 50 L28 50 M19 39 L28 50 L19 61"/>
-        <path d="M94 50 L72 50 M81 39 L72 50 L81 61"/>
-      </g>
-    </svg>
-    <div class="brand-text">
-      <h1 data-i18n="title">Fokal Nöqtə Analizatoru</h1>
-      <p data-i18n="subtitle_short">Kompozisiya · İstilik Xəritəsi · AI Analiz</p>
-    </div>
-  </div>
-
-  <div class="header-controls">
-    <label class="upload-label" for="fileInput">
-      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-      </svg>
-      <span data-i18n="upload">Şəkil Yüklə</span>
-    </label>
-    <input type="file" id="fileInput" accept="image/*">
-
-    <div class="algo-group">
-      <button class="algo-btn active" data-algo="standard" data-i18n="algo_std">Standart</button>
-      <button class="algo-btn" data-algo="dynamic" data-i18n="algo_dyn">Dinamik</button>
-    </div>
-
-    <div class="lang-group">
-      <button class="lang-btn active" data-lang="az">AZ</button>
-      <button class="lang-btn" data-lang="en">EN</button>
-      <button class="lang-btn" data-lang="ru">RU</button>
-    </div>
-  </div>
-</header>
-
-<!-- ── DROP PAGE ────────────────────────────────── -->
-<div id="dropPage">
-  <div class="drop-zone" id="dropZone">
-    <svg class="drop-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
-      <rect x="8" y="8" width="48" height="48" rx="4"/>
-      <circle cx="24" cy="24" r="6"/>
-      <path d="M8 44 l14-14 10 10 8-10 16 14"/>
-    </svg>
-    <h2 data-i18n="drop_title">ŞƏKİL YÜKLƏYIN</h2>
-    <p data-i18n="drop_sub">Sürükleyin və buraxın və ya klikləyin · JPG, PNG, WEBP</p>
-  </div>
-</div>
-
-<!-- ── APP PAGE ─────────────────────────────────── -->
-<div id="appPage">
-  <div class="main">
-
-    <!-- Canvas Side -->
-    <div class="canvas-side">
-      <!-- Loading overlay -->
-      <div class="loading-overlay" id="loadingOverlay">
-        <div class="loading-ring-wrap">
-          <svg class="ring-bg" viewBox="0 0 36 36">
-            <path stroke-width="3" stroke="#252530" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-          </svg>
-          <svg class="ring-active" viewBox="0 0 36 36">
-            <path id="loadingRing" stroke-dasharray="0, 100" stroke-width="3" stroke-linecap="round"
-              stroke="#ff5533" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-          </svg>
-          <div class="ring-pct" id="loadingPct">0%</div>
-        </div>
-        <div class="loading-title" data-i18n="loading_title">ANALİZ EDİLİR</div>
-        <div class="loading-status" id="loadingStatus" data-i18n="l_pixels">Piksellər oxunur...</div>
-      </div>
-
-      <!-- Canvas wrapper -->
-      <div class="canvas-wrapper" id="canvasWrapper">
-        <canvas id="mainCanvas"></canvas>
-        <input type="range" id="compareSlider" min="0" max="100" value="50">
-        <div class="slider-hint" id="sliderHint" data-i18n="slider_hint">Sürüşdürün: orijinal ↔ heatmap</div>
-      </div>
-
-      <!-- Grid toolbar -->
-      <div class="grid-toolbar" id="gridToolbar">
-        <span class="grid-toolbar-label" data-i18n="grid_label">Setka</span>
-        <button class="grid-btn" data-grid="thirds" data-i18n="g_thirds">Üçlər</button>
-        <button class="grid-btn" data-grid="golden" data-i18n="g_golden">Qızıl Nisbət</button>
-        <button class="grid-btn" data-grid="spiral" data-i18n="g_spiral">Spiral</button>
-        <button class="grid-btn" data-grid="triangle" data-i18n="g_triangle">Üçbucaq</button>
-      </div>
-    </div>
-
-    <!-- Results Panel -->
-    <div class="results-panel" id="resultsPanel">
-      <div class="results-empty" id="resultsEmpty">
-        <svg width="40" height="40" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5">
-          <circle cx="32" cy="32" r="20"/>
-          <circle cx="32" cy="32" r="6"/>
-          <line x1="32" y1="4" x2="32" y2="12"/>
-          <line x1="32" y1="52" x2="32" y2="60"/>
-          <line x1="4" y1="32" x2="12" y2="32"/>
-          <line x1="52" y1="32" x2="60" y2="32"/>
-        </svg>
-        <span data-i18n="results_empty">Analiz nəticələri burada görünəcək</span>
-      </div>
-
-      <div id="resultsContent" style="display:none;">
-        <!-- Overall stats -->
-        <div class="panel-section">
-          <div class="section-label" data-i18n="sec_overall">Ümumi Analiz</div>
-          <div class="stats-row">
-            <div class="stat-card">
-              <div class="label" data-i18n="appeal">Baxımlılıq</div>
-              <div class="value" id="appealVal">—</div>
-              <div class="unit">%</div>
-            </div>
-            <div class="stat-card">
-              <div class="label" data-i18n="view_time">İzlənmə</div>
-              <div class="value" id="viewTimeVal">—</div>
-              <div class="unit" data-i18n="sec">san.</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Focal points -->
-        <div class="panel-section" id="focalCardsSection">
-          <div class="section-label" data-i18n="sec_focal">Fokal Nöqtələr</div>
-          <div id="focalCards"></div>
-        </div>
-
-        <!-- Dual focus warning -->
-        <div class="panel-section" id="dualSection" style="display:none;">
-          <div class="rec-box">
-            <div class="rec-title" data-i18n="dual_title">İkili Fokus ⚠</div>
-            <p data-i18n="dual_desc">P1 və P2 çox yaxın faiz göstərir. Bu, gözü yoraraq diqqəti böləcək.</p>
-          </div>
-        </div>
-
-        <div class="info-note" data-i18n="info_note">
-          Bu göstəricilər <strong>rəng kontrast</strong> və <strong>mərkəz çəkisi</strong> analizinə əsaslanan riyazi təxminlərdir.
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <div class="credits">
-    <span>Alqoritm tərəfindən</span>
-    <a href="https://www.instagram.com/emils.mv/" target="_blank" rel="noopener">Emil Ismailov</a>
-    <span>·</span>
-    <span>Yenidən qurulmuş versiya</span>
-  </div>
-</div>
-
-<script>
-// ── TRANSLATIONS ─────────────────────────────────────────────────────────
-const T = {
-  az: {
-    title: 'Fokal Nöqtə Analizatoru',
-    subtitle_short: 'Kompozisiya · İstilik Xəritəsi · AI Analiz',
-    upload: 'Şəkil Yüklə',
-    algo_std: 'Standart',
-    algo_dyn: 'Dinamik',
-    drop_title: 'ŞƏKİL YÜKLƏYIN',
-    drop_sub: 'Sürükləyin və buraxın və ya klikləyin · JPG, PNG, WEBP',
-    loading_title: 'ANALİZ EDİLİR',
-    l_pixels: 'Piksellər oxunur...',
-    l_saliency: 'Gözə çarpma analiz edilir...',
-    l_heatmap: 'İstilik xəritəsi hesablanır...',
-    l_cluster: 'Vizual mərkəzlər qruplaşdırılır...',
-    l_done: 'Nəticələr hazırlanır...',
-    slider_hint: 'Sürüşdürün: orijinal ↔ heatmap',
-    grid_label: 'Setka',
-    g_thirds: 'Üçlər',
-    g_golden: 'Qızıl Nisbət',
-    g_spiral: 'Spiral',
-    g_triangle: 'Üçbucaq',
-    sec_overall: 'Ümumi Analiz',
-    appeal: 'Baxımlılıq',
-    view_time: 'İzlənmə',
-    sec: 'san.',
-    sec_focal: 'Fokal Nöqtələr',
-    results_empty: 'Analiz nəticələri burada görünəcək',
-    target: 'Hədəf',
-    badge_high: 'Yüksək Dəqiqlik',
-    badge_mid: 'Orta Rəqabət',
-    badge_low: 'Zəif Təsir',
-    state_strong: '<strong>çox güclü və dominantdır.</strong> Digər detalları kölgədə qoya bilər.',
-    state_ideal: '<strong>ideal və balanslıdır.</strong> İzləyici hara baxacağını dərhal bilir.',
-    state_weak: '<strong>zəifdir.</strong> Kompozisiyada rəqabət aparan çoxlu detal var.',
-    anchor: 'Bu ərazi şəklin əsas vizual lövbəridir. Fokal güc',
-    rec_comp: 'Əsas hədəflə rəqabət aparan güclü detallar var. Periferiyada rəng doyumunu və ya parlaqlığı azaltmağa çalışın ki, bütün diqqət P1-ə cəmlənsin.',
-    rec_center: 'Əsas obyekt mərkəzdən uzaqdır. Boş tərəfə yüngül fon detalı əlavə edin və ya setka ilə obyekti kəsişmə nöqtələrinə yerləşdirin.',
-    rec_dom: 'Əsas obyekt (P1) çox dominant görünür. Mikrokontrastı bir az azaldın və ya fon ilə əlaqəni gücləndir.',
-    rec_good: 'Əsas hədəf rəqabətsiz və mərkəzə yaxındır. Daha peşəkar görünüş üçün setkaları aktiv edərək, hədəfin dəqiq həndəsi nöqtədə yerləşdiyini yoxlayın.',
-    dual_title: 'İkili Fokus ⚠',
-    dual_desc: 'P1 və P2 çox yaxın faiz göstərir. Bu, gözü yoraraq diqqəti böləcək.',
-    rec_title: 'Harmoniyanı artırmaq üçün tövsiyə:',
-    info_note: 'Bu göstəricilər <strong>rəng kontrast</strong> və <strong>mərkəz çəkisi</strong> analizinə əsaslanan riyazi təxminlərdir.',
-  },
-  en: {
-    title: 'Focal Point Analyzer',
-    subtitle_short: 'Composition · Heatmap · Visual Analysis',
-    upload: 'Upload Image',
-    algo_std: 'Standard',
-    algo_dyn: 'Dynamic',
-    drop_title: 'UPLOAD AN IMAGE',
-    drop_sub: 'Drag & drop or click · JPG, PNG, WEBP',
-    loading_title: 'ANALYZING',
-    l_pixels: 'Reading pixels...',
-    l_saliency: 'Analyzing visual saliency...',
-    l_heatmap: 'Computing heatmap...',
-    l_cluster: 'Clustering visual centers...',
-    l_done: 'Preparing results...',
-    slider_hint: 'Drag: original ↔ heatmap',
-    grid_label: 'Grid',
-    g_thirds: 'Thirds',
-    g_golden: 'Golden Ratio',
-    g_spiral: 'Spiral',
-    g_triangle: 'Triangle',
-    sec_overall: 'Overall Analysis',
-    appeal: 'Appeal',
-    view_time: 'View Time',
-    sec: 'sec.',
-    sec_focal: 'Focal Points',
-    results_empty: 'Analysis results will appear here',
-    target: 'Target',
-    badge_high: 'High Accuracy',
-    badge_mid: 'Mid Rivalry',
-    badge_low: 'Weak Effect',
-    state_strong: '<strong>very strong and dominant.</strong> May overshadow other details.',
-    state_ideal: '<strong>ideal and balanced.</strong> The viewer immediately knows where to look.',
-    state_weak: '<strong>weak.</strong> Many competing elements in the composition.',
-    anchor: 'This area is the primary visual anchor. Current focal power is',
-    rec_comp: 'Strong details compete with the main target. Try reducing color saturation or brightness of peripheral objects to focus all attention on P1.',
-    rec_center: 'Main subject is off-center. Add a subtle background detail on the empty side, or use grids to place the subject on intersection points.',
-    rec_dom: 'Main subject (P1) is too dominant. Try slightly reducing micro-contrast on the subject or strengthening its connection to the background.',
-    rec_good: 'Your main target is unrivaled and close to center. Enable grids to ensure the subject is at an exact geometric or golden section point for a more professional look.',
-    dual_title: 'Dual Focus ⚠',
-    dual_desc: 'P1 and P2 percentages are very close. If not intentional, this will tire the eye and split attention.',
-    rec_title: 'Recommendation to improve harmony:',
-    info_note: 'These scores are mathematical estimates based on <strong>color contrast</strong> and <strong>center weight</strong> analysis.',
-  },
-  ru: {
-    title: 'Анализатор Фокусных Точек',
-    subtitle_short: 'Композиция · Тепловая карта · Анализ',
-    upload: 'Загрузить',
-    algo_std: 'Стандарт',
-    algo_dyn: 'Динамика',
-    drop_title: 'ЗАГРУЗИТЕ ИЗОБРАЖЕНИЕ',
-    drop_sub: 'Перетащите или нажмите · JPG, PNG, WEBP',
-    loading_title: 'АНАЛИЗ',
-    l_pixels: 'Чтение пикселей...',
-    l_saliency: 'Анализ заметности...',
-    l_heatmap: 'Вычисление тепловой карты...',
-    l_cluster: 'Кластеризация центров...',
-    l_done: 'Подготовка результатов...',
-    slider_hint: 'Перетащите: оригинал ↔ тепловая карта',
-    grid_label: 'Сетка',
-    g_thirds: 'Трети',
-    g_golden: 'Золотое сечение',
-    g_spiral: 'Спираль',
-    g_triangle: 'Треугольник',
-    sec_overall: 'Общий анализ',
-    appeal: 'Привлекательность',
-    view_time: 'Время просмотра',
-    sec: 'сек.',
-    sec_focal: 'Фокусные точки',
-    results_empty: 'Результаты анализа появятся здесь',
-    target: 'Цель',
-    badge_high: 'Высокая точность',
-    badge_mid: 'Средняя конкуренция',
-    badge_low: 'Слабый эффект',
-    state_strong: '<strong>очень сильная и доминирующая.</strong> Может затмить другие детали.',
-    state_ideal: '<strong>идеальная и сбалансированная.</strong> Зритель сразу понимает, куда смотреть.',
-    state_weak: '<strong>слабая.</strong> В композиции много конкурирующих деталей.',
-    anchor: 'Эта область является главным визуальным якорем. Текущая фокусная сила',
-    rec_comp: 'Есть сильные детали, конкурирующие с главной целью. Попробуйте уменьшить насыщенность цвета или яркость периферийных объектов.',
-    rec_center: 'Главный объект смещён от центра. Добавьте лёгкую фоновую деталь или используйте сетки для позиционирования.',
-    rec_dom: 'Главный объект (P1) слишком доминирует. Немного уменьшите микроконтраст на объекте.',
-    rec_good: 'Главная цель вне конкуренции и близка к центру. Включите сетки, чтобы убедиться в точном позиционировании.',
-    dual_title: 'Двойной фокус ⚠',
-    dual_desc: 'Проценты P1 и P2 очень близки. Это может утомить глаз и разделить внимание.',
-    rec_title: 'Рекомендация для улучшения гармонии:',
-    info_note: 'Показатели — это математические оценки на основе анализа <strong>цветового контраста</strong> и <strong>центрального веса</strong>.',
-  }
-};
-
-// ── STATE ─────────────────────────────────────────────────────────────────
-let lang         = 'az';
-let algo         = 'standard';
-let activeGrid   = null;
-let currentImage = null;
-let allBlocks    = [];
-let globalStats  = null;
-let focalPoints  = [];
-let blockSize    = 20;
-let animId       = null;
-let time         = 0;
-
-// Loading state
-let loadStartTime   = 0;
-let isProcessingDone = false;
-let visualProgress  = 0;
-let loadAnimFrame   = null;
-let hintTimer       = null;
-
-// ── DOM REFS ──────────────────────────────────────────────────────────────
-const canvas        = document.getElementById('mainCanvas');
-const ctx           = canvas.getContext('2d');
-const slider        = document.getElementById('compareSlider');
-const loadOverlay   = document.getElementById('loadingOverlay');
-const loadRing      = document.getElementById('loadingRing');
-const loadPct       = document.getElementById('loadingPct');
-const loadStatus    = document.getElementById('loadingStatus');
-const sliderHint    = document.getElementById('sliderHint');
-const dropPage      = document.getElementById('dropPage');
-const appPage       = document.getElementById('appPage');
-const resultsEmpty  = document.getElementById('resultsEmpty');
-const resultsContent= document.getElementById('resultsContent');
-const appealVal     = document.getElementById('appealVal');
-const viewTimeVal   = document.getElementById('viewTimeVal');
-const focalCards    = document.getElementById('focalCards');
-const dualSection   = document.getElementById('dualSection');
-
-// ── i18n ──────────────────────────────────────────────────────────────────
-function applyLang() {
-  const t = T[lang];
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const k = el.getAttribute('data-i18n');
-    if (t[k] !== undefined) el.innerHTML = t[k];
-  });
-  if (focalPoints.length > 0) buildResultsUI();
+            from { opacity: 0; transform: translateY(10px);
 }
 
-// ── EVENT LISTENERS ───────────────────────────────────────────────────────
+            to { opacity: 1; transform: translateY(0); }
+
+        }
+
+        /* Analoq halqa animasiyası */
+
+        @keyframes drawRing {
+
+            0% { stroke-dasharray: 0, 100; }
+
+        }
+
+.animate-ring { animation: drawRing 1.5s ease-out forwards; }
+
+        /* Yeni Scrollbar Dizaynı */
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+background: transparent; }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+background-color: #cbd5e1; border-radius: 20px; }
+
+    </style>
+
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col items-center py-10 px-4 font-sans relative">
+
+ 
+
+    <!-- TOAST BİLDİRİŞİ -->
+
+<div id="toast" class="fixed top-5 right-5 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-2xl opacity-0 translate-y-[-20px] pointer-events-none transition-all duration-300 z-50">
+
+<span data-i18n="coming_soon">Tezliklə əlavə olunacaq!</span>
+
+    </div>
+
+ 
+
+    <!-- ƏSAS SƏHİFƏ (HOME VIEW) -->
+
+<div id="home-view" class="max-w-6xl w-full flex flex-col items-center justify-center fade-in relative py-12 mt-4">
+
+        <!-- Ana Səhifə Dil Seçimi -->
+
+<div class="absolute top-0 right-0 flex bg-white border border-slate-200 p-1 rounded-xl shadow-sm gap-1">
+
+<button class="lang-btn px-3 py-1.5 text-[10px] font-bold rounded-md bg-slate-200 text-slate-800 transition-all cursor-pointer" data-lang="az">AZ</button>
+
+<button class="lang-btn px-3 py-1.5 text-[10px] font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer" data-lang="en">EN</button>
+
+<button class="lang-btn px-3 py-1.5 text-[10px] font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer" data-lang="ru">RU</button>
+
+        </div>
+
+ 
+
+<div class="text-center max-w-3xl px-4 mb-16 mt-8">
+
+<span class="inline-block py-1.5 px-4 rounded-full bg-slate-100 text-slate-600 text-xs font-black tracking-widest mb-4 border border-slate-200 shadow-sm" data-i18n="home_badge">AĞILLI DİZAYN</span>
+
+<h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 mb-6 tracking-tight leading-tight"
+data-i18n="home_title">Rasional Dizayn Mərkəzi</h1>
+
+<p class="text-slate-500 text-lg sm:text-xl leading-relaxed" data-i18n="home_subtitle">Süni
+intellekt və həndəsi dəqiqliklə vizual qərarlarınızı əsaslandırın. Daha təmiz,
+balanslı və təsirli dizaynlar yaradın.</p>
+
+        </div>
+
+        
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 w-full max-w-5xl px-4">
+
+            <!-- Kart 1: Fokal Nöqtə -->
+
+<button onclick="switchView('focal-point')" class="group bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_40px_rgba(99,102,241,0.12)] hover:-translate-y-2 hover:border-indigo-200 transition-all duration-500 flex flex-col items-center justify-center aspect-square relative overflow-hidden cursor-pointer">
+
+<div class="absolute inset-0 bg-gradient-to-br from-indigo-50/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+
+<div class="relative z-10 w-16 h-16 mb-6 text-indigo-500 group-hover:scale-110 group-hover:text-indigo-600 transition-transform duration-500">
+
+<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm"
+xmlns="http://www.w3.org/2000/svg">
+
+<circle cx="50" cy="50" r="11" fill="currentColor" />
+
+<path d="M 65 18 A 40 40 0 0 1 82 35 M 82 65 A 40 40 0 0 1 65 82 M 35 82 A 40 40 0 0 1 18 65 M 18 35 A 40 40 0 0 1 35 18" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+
+<g fill="none" stroke="currentColor" stroke-width="7"
+stroke-linecap="round" stroke-linejoin="round">
+
+<path d="M50 4 L50 30 M38 18 L50 30 L62 18" />
+
+<path d="M50 96 L50 70 M38 82 L50 70 L62 82" />
+
+<path d="M4 50 L30 50 M18 38 L30 50 L18 62" />
+
+<path d="M96 50 L70 50 M82 38 L70 50 L82 62" />
+
+                        </g>
+
+                    </svg>
+
+                </div>
+
+<h3 class="relative z-10 text-lg font-extrabold text-slate-700 group-hover:text-indigo-800 transition-colors text-center leading-tight" data-i18n="card_focal">Fokal Nöqtə<br>Analizatoru</h3>
+
+            </button>
+
+            
+
+            <!-- Kart 2: Rəng İyerarxiyası -->
+
+<button onclick="switchView('color-hierarchy')" class="group bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_40px_rgba(16,185,129,0.12)] hover:-translate-y-2 hover:border-emerald-200 transition-all duration-500 flex flex-col items-center justify-center aspect-square relative overflow-hidden cursor-pointer">
+
+<div class="absolute inset-0 bg-gradient-to-br from-emerald-50/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+
+<div class="relative z-10 w-16 h-16 mb-6 text-emerald-500 group-hover:scale-110 group-hover:text-emerald-600 transition-transform duration-500">
+
+<svg viewBox="0 0 24 24" fill="currentColor" opacity="0.9">
+
+<circle cx="12" cy="8" r="6" fill="#10b981"
+style="mix-blend-mode: multiply;"/>
+
+<circle cx="8" cy="15" r="6" fill="#3b82f6"
+style="mix-blend-mode: multiply;"/>
+
+<circle cx="16" cy="15" r="6" fill="#ef4444"
+style="mix-blend-mode: multiply;"/>
+
+                    </svg>
+
+                </div>
+
+<h3 class="relative z-10 text-lg font-extrabold text-slate-700 group-hover:text-emerald-800 transition-colors text-center leading-tight" data-i18n="card_color">Rəng İyerarxiyası<br>Təyinatı</h3>
+
+            </button>
+
+            
+
+            <!-- Kart 3: Kompozisiya Balansı -->
+
+<button onclick="showToast()" class="group bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_40px_rgba(245,158,11,0.12)] hover:-translate-y-2 hover:border-amber-200 transition-all duration-500 flex flex-col items-center justify-center aspect-square relative overflow-hidden cursor-pointer">
+
+<div class="absolute inset-0 bg-gradient-to-br from-amber-50/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+
+<div class="relative z-10 w-16 h-16 mb-6 text-amber-500 group-hover:scale-110 group-hover:text-amber-600 transition-transform duration-500">
+
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+<rect x="3" y="3" width="18" height="18" rx="2"
+ry="2"></rect>
+
+<line x1="3" y1="9" x2="21" y2="9"></line>
+
+<line x1="9" y1="21" x2="9" y2="9"></line>
+
+                    </svg>
+
+                </div>
+
+<h3 class="relative z-10 text-lg font-extrabold text-slate-700 group-hover:text-amber-800 transition-colors text-center leading-tight" data-i18n="card_layout">Kompozisiya<br>Balansı</h3>
+
+            </button>
+
+            
+
+            <!-- Kart 4: Kontrast Xəritəsi -->
+
+<button onclick="showToast()" class="group bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_40px_rgba(244,63,94,0.12)] hover:-translate-y-2 hover:border-rose-200 transition-all duration-500 flex flex-col items-center justify-center aspect-square relative overflow-hidden cursor-pointer">
+
+<div class="absolute inset-0 bg-gradient-to-br from-rose-50/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+
+<div class="relative z-10 w-16 h-16 mb-6 text-rose-500 group-hover:scale-110 group-hover:text-rose-600 transition-transform duration-500">
+
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+<circle cx="12" cy="12" r="10"></circle>
+
+<path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"></path>
+
+                    </svg>
+
+                </div>
+
+<h3 class="relative z-10 text-lg font-extrabold text-slate-700 group-hover:text-rose-800 transition-colors text-center leading-tight" data-i18n="card_contrast">Kontrast<br>Xəritəsi</h3>
+
+            </button>
+
+        </div>
+
+    </div>
+
+ 
+
+<!-- RƏNG İYERARXİYASI ALƏTİ (COLOR HIERARCHY VIEW) -->
+
+<div id="color-hierarchy-view" class="hidden fixed inset-0 z-50 bg-slate-900 fade-in flex flex-col overflow-hidden">
+
+        
+
+        <!-- Üst İdarə Paneli -->
+
+<div class="absolute top-6 left-6 right-6 z-40 flex items-start justify-between pointer-events-none gap-3">
+
+<button onclick="switchView('home')" class="pointer-events-auto shrink-0 inline-flex w-fit items-center gap-2 text-sm font-bold text-slate-700 hover:text-emerald-600 transition-colors bg-white/90 backdrop-blur px-4 sm:px-5 py-3 rounded-full shadow-lg cursor-pointer">
+
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+
+<span class="hidden sm:inline" data-i18n="back_btn">Ana Səhifə</span>
+
+             </button>
+
+             
+
+             <!-- Axtarış Bölməsi (Search) -->
+
+<div class="pointer-events-auto flex-1 max-w-md relative group">
+
+<input type="text" id="themeInput" class="w-full bg-white/90 backdrop-blur text-slate-800 placeholder-slate-400 text-sm font-bold rounded-full px-5 py-3 pr-12 shadow-lg border border-white/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all" data-i18n-placeholder="search_placeholder" placeholder="Mövzu daxil edin (məs: Cyberpunk)..." autocomplete="off">
+
+<button id="searchThemeBtn" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center bg-emerald-100 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-full transition-colors cursor-pointer shadow-sm">
+
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+
+                 </button>
+
+             </div>
+
+             
+
+             <!-- Dil Seçimi (Üfüqi) -->
+
+<div class="flex bg-white/90 backdrop-blur border border-white/50 p-1 rounded-xl shadow-lg gap-1 shrink-0 pointer-events-auto">
+
+<button class="lang-btn px-3 py-1.5 text-[10px] font-bold rounded-md bg-slate-200 text-slate-800 transition-all cursor-pointer" data-lang="az">AZ</button>
+
+<button class="lang-btn px-3 py-1.5 text-[10px] font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer" data-lang="en">EN</button>
+
+<button class="lang-btn px-3 py-1.5 text-[10px] font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer" data-lang="ru">RU</button>
+
+             </div>
+
+        </div>
+
+ 
+
+<!-- Alt Məlumat Paneli (Palitra adı və info) - Sürüklənə bilən -->
+
+<div id="paletteInfoBox" class="absolute top-24 right-8 z-50 bg-white/90 backdrop-blur p-5 rounded-2xl shadow-2xl max-w-sm border border-white/50 transition-opacity duration-300 cursor-grab active:cursor-grabbing group select-none touch-none">
+
+<!-- Sürükləmə İndikatoru (Drag Handle) -->
+
+<div class="absolute top-2 left-1/2 -translate-x-1/2 w-10 h-1.5 bg-slate-300 rounded-full opacity-60 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+
+             
+
+<button onclick="document.getElementById('paletteInfoBox').classList.add('hidden')"
+class="absolute top-3 right-3 text-slate-400 hover:text-rose-500 transition-colors cursor-pointer p-1 z-50">
+
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+
+             </button>
+
+             
+
+<h2 id="paletteTheme" class="text-xl font-black text-slate-800 mb-1 pr-6 mt-3">Süni
+İntellekt Palitrası</h2>
+
+<p id="paletteMood" class="text-xs text-slate-600 leading-relaxed mb-4">Rənglərin ahəngini
+və psixoloji təsirini kəşf edin.</p>
+
+ 
+
+             <!-- Növbəti/Yenilə Düyməsi -->
+
+<button id="regenPaletteBtn" class="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold py-2.5 rounded-xl transition-colors cursor-pointer z-50 pointer-events-auto shadow-md">
+
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+
+<span data-i18n="regen_btn">Növbəti Palitra (Space)</span>
+
+             </button>
+
+ 
+
+<!-- BƏYƏNİLMİŞ RƏNGLƏR (SAVED COLORS) -->
+
+<div id="savedColorsSection" class="hidden mt-5 pt-4 border-t border-slate-200/60 pointer-events-auto cursor-default">
+
+<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3"
+data-i18n="saved_colors">Seçilmiş Rənglər</p>
+
+<div id="savedColorsList" class="flex flex-wrap gap-2.5"></div>
+
+             </div>
+
+        </div>
+
+ 
+
+<!-- Kiçik Yüklənmə İndikatoru (Tam ekran deyil) -->
+
+<div id="paletteLoading" class="hidden absolute bottom-10 left-1/2 transform -translate-x-1/2 z-30 bg-slate-800/90 backdrop-blur-md px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 transition-all">
+
+<svg class="animate-spin w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none"
+stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"
+stroke-opacity="0.25"></circle><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path></svg>
+
+<p class="text-white font-bold text-sm tracking-wide" data-i18n="generating_palette">Yeni palitra
+yüklənir...</p>
+
+        </div>
+
+ 
+
+        <!-- 5 Rəng Sütunu (Flex-Grow) -->
+
+<div id="paletteContainer" class="flex-grow flex w-full h-full">
+
+<!-- Sütunlar JS tərəfindən bura əlavə ediləcək -->
+
+        </div>
+
+    </div>
+
+ 
+
+    <!-- FOKAL NÖQTƏ ALƏTİ (FOCAL POINT VIEW) -->
+
+<div id="focal-point-view" class="hidden max-w-6xl w-full bg-white rounded-2xl shadow-xl relative overflow-hidden border border-slate-100 fade-in">
+
+    <!-- LOADING OVERLAY -->
+    <div id="loadingOverlay" class="hidden absolute inset-0 z-50 bg-white/95 backdrop-blur-sm flex-col items-center justify-center">
+        <div class="relative w-28 h-28 mb-6">
+            <svg class="animate-spin w-full h-full text-slate-100" viewBox="0 0 36 36">
+                <path stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <svg class="absolute top-0 left-0 w-full h-full text-indigo-600 drop-shadow-md transition-all duration-200 ease-out" viewBox="0 0 36 36">
+                <path id="loadingRing" stroke-dasharray="0, 100" stroke-width="3" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center">
+                <span id="loadingPercent" class="text-2xl font-black text-indigo-700">0%</span>
+            </div>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800 mb-2" data-i18n="ai_analyzing">Süni İntellekt Analiz Edir</h3>
+        <p id="loadingStatusText" class="text-sm font-medium text-slate-500 animate-pulse" data-i18n="pixels">Piksellər oxunur...</p>
+    </div>
+
+    <!-- TOP BAR: back button + title + language switcher -->
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <!-- Left: back -->
+        <button onclick="switchView('home')" class="inline-flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-indigo-600 transition-colors bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-sm cursor-pointer shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            <span data-i18n="back_btn">Ana Səhifə</span>
+        </button>
+
+        <!-- Center: logo + title -->
+        <div class="flex items-center gap-3">
+            <svg viewBox="0 0 100 100" class="w-9 h-9 drop-shadow-sm shrink-0" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="11" fill="#00bcd4" />
+                <path d="M 65 18 A 40 40 0 0 1 82 35 M 82 65 A 40 40 0 0 1 65 82 M 35 82 A 40 40 0 0 1 18 65 M 18 35 A 40 40 0 0 1 35 18" fill="none" stroke="#173e6a" stroke-width="7" stroke-linecap="round"/>
+                <g fill="none" stroke="#173e6a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M50 4 L50 30 M38 18 L50 30 L62 18" />
+                    <path d="M50 96 L50 70 M38 82 L50 70 L62 82" />
+                    <path d="M4 50 L30 50 M18 38 L30 50 L18 62" />
+                    <path d="M96 50 L70 50 M82 38 L70 50 L82 62" />
+                </g>
+            </svg>
+            <div>
+                <h1 class="text-xl font-bold text-slate-900 leading-tight" data-i18n="title">Fokal Nöqtə Analizatoru</h1>
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                    <span data-i18n="powered_by">Layihə müəllifi:</span>
+                    <a href="https://www.instagram.com/emils.mv/" target="_blank" rel="noopener noreferrer" class="text-indigo-500 hover:text-indigo-600 hover:underline transition-colors">Emil Ismailov</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: language switcher -->
+        <div class="flex bg-white border border-slate-200 p-1 rounded-xl shadow-sm gap-1 shrink-0">
+            <button class="lang-btn px-3 py-1.5 text-[10px] font-bold rounded-md bg-slate-200 text-slate-800 transition-all cursor-pointer" data-lang="az">AZ</button>
+            <button class="lang-btn px-3 py-1.5 text-[10px] font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer" data-lang="en">EN</button>
+            <button class="lang-btn px-3 py-1.5 text-[10px] font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer" data-lang="ru">RU</button>
+        </div>
+    </div>
+
+    <!-- SUBTITLE + UPLOAD + ALGO CONTROLS ROW -->
+    <div class="flex flex-col md:flex-row items-center gap-4 px-6 py-5 border-b border-slate-100">
+        <!-- Subtitle -->
+        <p class="text-slate-500 text-sm leading-relaxed flex-1 text-center md:text-left" data-i18n="subtitle">Şəklinizdəki ən çox diqqət çəkən vizual mərkəzləri süni intellekt məntiqi və <b>istilik xəritəsi (heatmap)</b> ilə kəşf edin.</p>
+
+        <!-- Upload + Algo -->
+        <div class="flex flex-col gap-3 w-full md:w-auto md:min-w-[280px] shrink-0">
+            <!-- Upload zone -->
+            <label for="imageLoader" class="cursor-pointer group flex flex-col items-center justify-center w-full h-20 border-2 border-dashed border-indigo-300 rounded-xl bg-indigo-50/50 hover:bg-indigo-100 transition-colors">
+                <svg class="w-6 h-6 text-indigo-500 mb-1 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                </svg>
+                <span class="text-indigo-700 font-medium text-sm" data-i18n="upload">Şəkil yükləmək üçün klikləyin</span>
+                <input type="file" id="imageLoader" accept="image/*" class="hidden" />
+            </label>
+
+            <!-- Algorithm selector -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider" data-i18n="algo_title">Alqoritm</span>
+                    <div class="group relative cursor-help flex items-center">
+                        <svg class="w-3.5 h-3.5 text-slate-400 hover:text-indigo-500 transition-colors" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
+                        <div class="absolute bottom-full left-0 mb-2 w-64 p-3.5 text-xs text-white bg-slate-800 rounded-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all shadow-xl z-[60] text-left pointer-events-none border border-slate-700 leading-relaxed">
+                            <p class="mb-2"><b class="text-indigo-300" data-i18n="algo_standard">Standart (Mərkəz):</b> <span class="text-slate-300" data-i18n="algo_std_desc">Obyektin mərkəzə yaxınlığına və rəng ziddiyyətinə baxır. Portret, məhsul çəkilişləri və sadə kadrlar üçün idealdir.</span></p>
+                            <p><b class="text-emerald-300" data-i18n="algo_dynamic">Dinamik (Üçlər Q.):</b> <span class="text-slate-300" data-i18n="algo_dyn_desc">Kəskin xətlərə və kompozisiya qaydalarına fokuslanır. Mənzərə, asimmetrik və mürəkkəb şəkillər üçün daha yaxşıdır.</span></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex bg-slate-200/50 p-1 rounded-lg w-full">
+                    <button class="algo-btn flex-1 py-1.5 text-[11px] font-bold rounded-md bg-white shadow text-indigo-600 transition-all cursor-pointer" data-algo="standard" data-i18n="algo_standard">Standart (Mərkəz)</button>
+                    <button class="algo-btn flex-1 py-1.5 text-[11px] font-bold rounded-md text-slate-500 hover:text-slate-700 transition-all cursor-pointer" data-algo="dynamic" data-i18n="algo_dynamic">Dinamik (Üçlər Q.)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT: Canvas + Results -->
+    <div class="flex flex-col lg:flex-row w-full items-stretch">
+
+        <!-- Canvas side -->
+        <div class="w-full lg:w-2/3 flex flex-col border-r border-slate-100">
+            <div id="canvasContainer" class="relative w-full bg-slate-50 flex-grow flex flex-col justify-center items-center overflow-hidden hidden py-6" style="min-height: 400px;">
+                <div class="relative inline-flex max-w-full lg:max-h-[60vh] max-h-[50vh]">
+                    <canvas id="mainCanvas" class="max-w-full max-h-[60vh] lg:max-h-[60vh] object-contain shadow-2xl block rounded-lg"></canvas>
+                    <input type="range" id="compareSlider" min="0" max="100" value="50" class="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-10" />
+                    <p id="sliderHint" class="absolute top-6 left-1/2 transform -translate-x-1/2 bg-black/40 text-white/90 backdrop-blur-md px-5 py-2 rounded-full text-xs font-medium z-20 pointer-events-none hidden transition-opacity duration-1000 opacity-100 shadow-lg text-center w-max max-w-[90%]" data-i18n="slider">Orijinal şəkli görmək üçün xətti sağa-sola sürüşdürün</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results side -->
+        <div id="resultsContainer" class="hidden w-full lg:w-1/3 bg-white flex-col lg:max-h-[calc(60vh+80px)] overflow-y-auto custom-scrollbar">
+            <div class="p-5">
+                <div id="gridTools" class="hidden flex-wrap justify-center gap-2 mb-6">
+                    <button data-grid="thirds" data-i18n="grid_thirds" class="grid-btn px-3 py-1.5 rounded-full border border-slate-300 bg-white text-[11.5px] font-semibold transition-all cursor-pointer text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 shadow-sm">Üçlər Qaydası</button>
+                    <button data-grid="golden" data-i18n="grid_golden" class="grid-btn px-3 py-1.5 rounded-full border border-slate-300 bg-white text-[11.5px] font-semibold transition-all cursor-pointer text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 shadow-sm">Qızıl Nisbət</button>
+                    <button data-grid="spiral" data-i18n="grid_spiral" class="grid-btn px-3 py-1.5 rounded-full border border-slate-300 bg-white text-[11.5px] font-semibold transition-all cursor-pointer text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 shadow-sm">Qızıl Spiral</button>
+                    <button data-grid="triangle" data-i18n="grid_triangle" class="grid-btn px-3 py-1.5 rounded-full border border-slate-300 bg-white text-[11.5px] font-semibold transition-all cursor-pointer text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 shadow-sm">Qızıl Üçbucaq</button>
+                </div>
+
+                <div class="mb-6 p-5 bg-slate-50 border border-slate-200 rounded-xl relative overflow-visible">
+                    <div class="absolute top-3 right-3 group cursor-help z-20">
+                        <svg class="w-5 h-5 text-slate-400 hover:text-indigo-500 transition-colors" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                        </svg>
+                        <div class="absolute right-0 w-56 p-3 mt-2 text-xs text-white bg-slate-800 rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all shadow-xl" data-i18n="info">
+                            Bu göstəricilər kompozisiyanın riyazi kontrast və mərkəz çəkisi analizinə əsaslanan <b>təxminlərdir</b>.
+                        </div>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-700 mb-3" data-i18n="overall">Ümumi Şəkil Analizi</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-slate-500 mb-1" data-i18n="appeal">Baxımlılıq Təxmini</p>
+                            <div class="flex items-end gap-1">
+                                <span id="scorePercent" class="text-2xl font-black text-indigo-600">0%</span>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 mb-1" data-i18n="view_time">İzlənmə Müddəti</p>
+                            <div class="flex items-end gap-1">
+                                <span id="viewTimeEst" class="text-2xl font-black text-emerald-600">0</span>
+                                <span class="text-xs text-slate-400 mb-1" data-i18n="sec">san.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="resultsList" class="flex flex-col gap-4"></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+ 
+
+    <script>
+
+        // --- Tərcümə Lüğəti (i18n) ---
+
+        const translations = {
+
+            az: {
+
+                home_badge: "AĞILLI DİZAYN",
+
+                home_title: "Rasional Dizayn Mərkəzi",
+
+home_subtitle: "Süni intellekt və həndəsi dəqiqliklə vizual qərarlarınızı əsaslandırın. Daha təmiz, balanslı və təsirli dizaynlar yaradın.",
+
+                card_focal: "Fokal Nöqtə<br>Analizatoru",
+
+card_color: "Rəng İyerarxiyası<br>Təyinatı",
+
+card_layout: "Kompozisiya<br>Balansı",
+
+                card_contrast: "Kontrast<br>Xəritəsi",
+
+coming_soon: "Tezliklə əlavə olunacaq!",
+
+                back_btn: "Ana Səhifə",
+
+                title: "Fokal Nöqtə Analizatoru",
+
+subtitle: "Şəklinizdəki ən çox diqqət çəkən vizual mərkəzləri süni intellekt məntiqi və <b>istilik xəritəsi (heatmap)</b> ilə kəşf edin.",
+
+                upload: "Şəkil yükləmək üçün klikləyin",
+
+ai_analyzing: "Süni İntellekt Analiz Edir",
+
+                pixels: "Piksellər oxunur...",
+
+saliency: "Gözə çarpma (saliency) təhlil edilir...",
+
+heatmap: "İstilik xəritəsi hesablanır...",
+
+clustering: "Vizual mərkəzlər qruplaşdırılır...",
+
+results_prep: "Nəticələr hazırlanır...",
+
+processing: "Məlumatlar emal edilir...",
+
+analysis_start: "Analiz başlayır...",
+
+slider: "Orijinal şəkli görmək üçün xətti sağa-sola sürüşdürün",
+
+                grid_thirds: "Üçlər Qaydası",
+
+                grid_golden: "Qızıl Nisbət",
+
+                grid_spiral: "Qızıl Spiral",
+
+                grid_triangle: "Qızıl Üçbucaq",
+
+                overall: "Ümumi Şəkil Analizi",
+
+                appeal: "Baxımlılıq Təxmini",
+
+                view_time: "İzlənmə Müddəti",
+
+                sec: "san.",
+
+info: "Bu göstəricilər kompozisiyanın riyazi kontrast və mərkəz çəkisi analizinə əsaslanan <b>təxminlərdir</b>.",
+
+                target: "Hədəfi",
+
+                high_acc: "Yüksək Dəqiqlik",
+
+                mid_comp: "Orta Rəqabət",
+
+                bal_target: "Balanslı Hədəf",
+
+                weak_eff: "Zəif Təsir",
+
+anchor: "Bu ərazi şəklin mərkəzi vizual lövbəridir. Cari vəziyyətdə obyektdəki fokal güc",
+
+state_strong: "<b>çox güclü və dominantdır. Digər detalları kölgədə qoya bilər.</b>",
+
+state_ideal: "<b>ideal və balanslıdır. İzləyici hara baxacağını dərhal bilir.</b>",
+
+state_weak: "<b>zəifdir. Kompozisiyada çoxlu rəqib detallar var.</b>",
+
+rec_comp: "Şəkildə əsas hədəflə yarışan güclü detallar var. Harmoniyanı artırmaq üçün kənar obyektlərin rəng doymuşluğunu və ya işığını azaldaraq diqqəti tamamilə əsas hədəfə (P1) cəmləməyi sınaqdan keçirə bilərsiniz.",
+
+rec_center: "Əsas obyekt mərkəzdən kənardadır. Vizual ağırlığı tarazlamaq üçün çərçivənin boş qalan tərəfinə yüngül bir arxa plan detalı əlavə etməyi və ya aşağıdakı kompozisiya setkalarından istifadə edərək obyekti kəsişmə nöqtələrinə yerləşdirməyi yoxlaya bilərsiniz.",
+
+rec_dom: "Əsas obyekt (P1) çox dominantdır. Kompozisiyanı yumşaltmaq üçün obyektin üzərindəki mikro-kontrastı bir qədər azaltmaq və ya arxa planla əlaqəsini gücləndirmək məsləhətdir.",
+
+rec_good: "Əsas hədəfiniz rəqibsiz və mərkəzə yaxındır. Bu təsiri daha da peşəkarlaşdırmaq üçün aşağıdakı kompozisiya setkalarını yandıraraq obyektin tam həndəsi mərkəzdə və ya qızıl nisbət nöqtələrində yerləşdiyinə əmin ola bilərsiniz.",
+
+                dual_title: "İkiqat Fokal Nöqtə",
+
+dual_desc: "P1 və P2-nin faizləri çox yaxındır. Bu qəsdən edilməyibsə, gözü yora və diqqəti bölə bilər.",
+
+rec_title: "Harmoniyanı artırmaq üçün tövsiyə:",
+
+                algo_standard: "Standart (Mərkəz)",
+
+algo_dynamic: "Dinamik (Üçlər Q.)",
+
+                algo_title: "Alqoritm",
+
+algo_std_desc: "Obyektin mərkəzə yaxınlığına və rəng ziddiyyətinə baxır. Portret, məhsul çəkilişləri və sadə kadrlar üçün idealdir.",
+
+algo_dyn_desc: "Kəskin xətlərə və kompozisiya qaydalarına fokuslanır. Mənzərə, asimmetrik və mürəkkəb şəkillər üçün daha yaxşıdır.",
+
+                powered_by: "Layihə müəllifi:",
+
+                generating_palette: "Yeni palitra yüklənir...",
+
+error_msg: "Səhv baş verdi. Xahiş edirik yenidən cəhd edin.",
+
+                sample_sh1: "Tipoqrafiya Testi",
+
+sample_body: "Bu paraqraf dizaynda rəng və mətn arasındakı harmoniyanı, kontrastı və vizual balansı qiymətləndirmək üçün ideal nümunədir. Layihələrinizdə bu tonu sınaqdan keçirin.",
+
+                copy_btn: "HEX Kopyala",
+
+search_placeholder: "Mövzu daxil edin (məs: Cyberpunk)...",
+
+regen_btn: "Növbəti Palitra (Space)",
+
+                lock_hint: "Rəngi Kilidlə",
+
+                unlock_hint: "Kilidi Aç",
+
+                saved_colors: "Seçilmiş Rənglər",
+
+                love_hint: "Rəngi Saxla",
+
+                unlove_hint: "Siyahıdan Çıxar",
+
+                space_hint: "Yeni palitra",
+
+pantone_copy: "Pantone kodunu kopyala",
+
+                details_hint: "Rəng Detalları"
+
+            },
+
+            en: {
+
+                home_badge: "SMART DESIGN",
+
+                home_title: "Rational Design Hub",
+
+home_subtitle: "Justify your visual decisions with AI and geometric precision. Create cleaner, balanced, and impactful designs.",
+
+card_focal: "Focal Point<br>Analyzer",
+
+card_color: "Color Hierarchy<br>Detection",
+
+card_layout: "Composition<br>Balance",
+
+card_contrast: "Contrast<br>Map",
+
+                coming_soon: "Coming soon!",
+
+                back_btn: "Back to Home",
+
+                title: "Focal Point Analyzer",
+
+subtitle: "Discover the most visually striking centers in your image using AI logic and a <b>heatmap</b>.",
+
+                upload: "Click to upload image",
+
+                ai_analyzing: "AI is Analyzing",
+
+                pixels: "Reading pixels...",
+
+                saliency: "Analyzing saliency...",
+
+                heatmap: "Calculating heatmap...",
+
+clustering: "Clustering visual centers...",
+
+results_prep: "Preparing results...",
+
+                processing: "Processing data...",
+
+analysis_start: "Analysis starting...",
+
+slider: "Slide left/right to see the original image",
+
+                grid_thirds: "Rule of Thirds",
+
+                grid_golden: "Golden Ratio",
+
+                grid_spiral: "Golden Spiral",
+
+                grid_triangle: "Golden Triangle",
+
+                overall: "Overall Image Analysis",
+
+                appeal: "Appeal Estimate",
+
+                view_time: "Est. View Time",
+
+                sec: "sec.",
+
+                info: "These indicators are <b>estimates</b> based on mathematical contrast and center weight analysis.",
+
+                target: "Target",
+
+                high_acc: "High Accuracy",
+
+                mid_comp: "Medium Competition",
+
+                bal_target: "Balanced Target",
+
+                weak_eff: "Weak Effect",
+
+anchor: "This area is the central visual anchor of the image. The focal strength of the object is currently",
+
+state_strong: "<b>very strong and dominant. It may overshadow other details.</b>",
+
+state_ideal: "<b>ideal and balanced. The viewer immediately knows where to look.</b>",
+
+state_weak: "<b>weak. There are many competing details in the composition.</b>",
+
+rec_comp: "There are strong details competing with the main target. To increase harmony, try reducing the color saturation or brightness of peripheral objects to focus attention entirely on the main target (P1).",
+
+rec_center: "The main object is off-center. To balance visual weight, consider adding a light background detail to the empty side of the frame or use grids to place the object at intersection points.",
+
+rec_dom: "The main object (P1) is too dominant. To soften the composition, it is advisable to slightly reduce the micro-contrast on the object or strengthen its connection with the background.",
+
+rec_good: "Your main target is unrivaled and close to the center. To make this effect more professional, turn on the composition grids to ensure the object is located at the exact geometric center or golden ratio points.",
+
+                dual_title: "Dual Focal Point",
+
+dual_desc: "P1 and P2 percentages are very close. If not intentional, this can tire the eye and divide attention.",
+
+rec_title: "Recommendation to improve harmony:",
+
+algo_standard: "Standard (Center)",
+
+                algo_dynamic: "Dynamic (Edges)",
+
+                algo_title: "Algorithm",
+
+algo_std_desc: "Prioritizes center proximity and color contrast. Ideal for portraits, product shots, and simple frames.",
+
+algo_dyn_desc: "Focuses on sharp edges and composition rules (Rule of Thirds). Better for landscapes, asymmetrical, and complex images.",
+
+                powered_by: "Powered by:",
+
+generating_palette: "Loading new palette...",
+
+error_msg: "An error occurred. Please try again.",
+
+                sample_sh1: "Typography Test",
+
+sample_body: "This paragraph is an ideal sample to evaluate harmony, contrast, and visual balance between color and text in your design. Test this tone in your projects.",
+
+                copy_btn: "Copy HEX",
+
+search_placeholder: "Enter theme (e.g. Cyberpunk)...",
+
+                regen_btn: "Next Palette (Space)",
+
+                lock_hint: "Lock Color",
+
+                unlock_hint: "Unlock",
+
+                saved_colors: "Saved Colors",
+
+                love_hint: "Save Color",
+
+                unlove_hint: "Remove from Saved",
+
+                space_hint: "New palette",
+
+                pantone_copy: "Copy Pantone code",
+
+                details_hint: "Color Details"
+
+            },
+
+            ru: {
+
+                home_badge: "УМНЫЙ ДИЗАЙН",
+
+home_title: "Центр Рационального Дизайна",
+
+home_subtitle: "Обосновывайте визуальные решения с помощью ИИ и геометрической точности. Создавайте чистые и сбалансированные дизайны.",
+
+card_focal: "Анализатор<br>Фокусных Точек",
+
+card_color: "Определение<br>Иерархии Цветов",
+
+card_layout: "Баланс<br>Композиции",
+
+card_contrast: "Карта<br>Контраста",
+
+                coming_soon: "Скоро появится!",
+
+                back_btn: "На Главную",
+
+title: "Анализатор Фокусных Точек",
+
+subtitle: "Откройте для себя самые яркие визуальные центры вашего изображения с помощью ИИ и <b>тепловой карты</b>.",
+
+upload: "Нажмите, чтобы загрузить",
+
+                ai_analyzing: "ИИ Анализирует",
+
+                pixels: "Чтение пикселей...",
+
+                saliency: "Анализ значимости...",
+
+heatmap: "Расчет тепловой карты...",
+
+clustering: "Группировка центров...",
+
+results_prep: "Подготовка результатов...",
+
+                processing: "Обработка данных...",
+
+analysis_start: "Начало анализа...",
+
+slider: "Проведите влево/вправо, чтобы увидеть оригинал",
+
+                grid_thirds: "Правило Третей",
+
+                grid_golden: "Золотое Сечение",
+
+                grid_spiral: "Золотая Спираль",
+
+grid_triangle: "Золотой Треугольник",
+
+overall: "Общий Анализ Изображения",
+
+appeal: "Оценка Привлекательности",
+
+                view_time: "Примерное Время",
+
+                sec: "сек.",
+
+                info: "Эти показатели являются <b>оценками</b>, основанными на математическом анализе контраста и веса центра.",
+
+                target: "Цель",
+
+                high_acc: "Высокая Точность",
+
+                mid_comp: "Средняя Конкуренция",
+
+bal_target: "Сбалансированная Цель",
+
+                weak_eff: "Слабый Эффект",
+
+anchor: "Эта область является центральным визуальным якорем. Фокусная сила объекта в настоящее время",
+
+state_strong: "<b>очень сильная и доминирующая. Может затмить другие детали.</b>",
+
+state_ideal: "<b>идеальная и сбалансированная. Зритель сразу понимает, куда смотреть.</b>",
+
+state_weak: "<b>слабая. В композиции много конкурирующих деталей.</b>",
+
+                rec_comp: "В кадре есть сильные детали, конкурирующие с главной целью. Попробуйте уменьшить насыщенность цвета или яркость периферийных объектов, чтобы полностью сосредоточить внимание на главной цели (P1).",
+
+rec_center: "Главный объект смещен от центра. Чтобы сбалансировать визуальный вес, попробуйте добавить легкую фоновую деталь на пустую сторону кадра или используйте сетки, чтобы разместить объект на точках пересечения.",
+
+rec_dom: "Главный объект (P1) слишком доминирует. Чтобы смягчить композицию, рекомендуется немного уменьшить микроконтраст на объекте или усилить его связь с фоном.",
+
+rec_good: "Ваша главная цель вне конкуренции и близка к центру. Чтобы сделать этот эффект более профессиональным, включите сетки, чтобы убедиться, что объект находится в точном геометрическом центре или точках золотого сечения.",
+
+dual_title: "Двойная Фокусная Точка",
+
+dual_desc: "Проценты P1 и P2 очень близки. Если это не намеренно, это может утомить глаз и разделить внимание.",
+
+rec_title: "Рекомендация для улучшения гармонии:",
+
+                algo_standard: "Стандарт (Центр)",
+
+                algo_dynamic: "Динамичный (Края)",
+
+                algo_title: "Алгоритм",
+
+algo_std_desc: "Учитывает близость к центру и цветовой контраст. Идеально для портретов, предметной съемки и простых кадров.",
+
+algo_dyn_desc: "Фокусируется на резких линиях и правилах композиции. Лучше подходит для пейзажей, асимметричных и сложных фото.",
+
+                powered_by: "Разработано:",
+
+generating_palette: "Загрузка новой палитры...",
+
+error_msg: "Произошла ошибка. Пожалуйста, попробуйте еще раз.",
+
+                sample_sh1: "Тест Типографики",
+
+sample_body: "Этот абзац - идеальный образец для оценки гармонии, контраста и визуального баланса между цветом и текстом. Протестируйте этот оттенок в своих проектах.",
+
+                copy_btn: "Копировать HEX",
+
+search_placeholder: "Введите тему (напр. Киберпанк)...",
+
+regen_btn: "Следующая Палитра (Space)",
+
+                lock_hint: "Заблокировать",
+
+                unlock_hint: "Разблокировать",
+
+                saved_colors: "Сохраненные Цвета",
+
+                love_hint: "Сохранить Цвет",
+
+                unlove_hint: "Удалить",
+
+                space_hint: "Новая палитра",
+
+pantone_copy: "Копировать код Pantone",
+
+                details_hint: "Детали Цвета"
+
+            }
+
+        };
+
+ 
+
+        // --- QLOBAL DƏYİŞƏNLƏR ---
+
+        let currentLang = 'az';
+
+        let selectedAlgo = 'standard'; 
+
+        let globalStats = null; 
+
+        
+
+        let currentImage = null;
+
+        let focalPoints = [];
+
+        let allBlocks = []; 
+
+        let animationId = null;
+
+        let time = 0;
+
+        let blockSize = 20;
+
+        let activeGrid = null;
+
+ 
+
+        let loadingStartTime = 0;
+
+        let isProcessingDone = false;
+
+        let currentVisualProgress = 0;
+
+        let loadingAnimFrame = null;
+
+        let hintTimeout = null;
+
+ 
+
+        let isColorViewActive = false;
+
+        let preloadedPalette = null;
+
+        let isFetchingPalette = false;
+
+        let isUserWaiting = false;
+
+        let currentSearchTheme = null; 
+
+        let lockedColors = [null, null, null, null, null]; 
+
+        let savedColors = []; 
+
+        let currentRenderedPalette = null;
+
+        let toastTimeout;
+
+ 
+
+        // --- UI GÜNCƏLLƏMƏLƏRİ ---
+
+        function updateStaticTexts() {
+
+           
+document.querySelectorAll('[data-i18n]').forEach(el => {
+
+                const key = el.getAttribute('data-i18n');
+
+                if (translations[currentLang][key]) {
+
+el.innerHTML = translations[currentLang][key];
+
+                }
+
+            });
+
+           
+document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+
+const key = el.getAttribute('data-i18n-placeholder');
+
+                if (translations[currentLang][key]) {
+
+el.placeholder = translations[currentLang][key];
+
+                }
+
+            });
+
+            if (focalPoints.length > 0) {
+
+                generateUIResults();
+
+            }
+
+        }
+
+ 
+
 document.querySelectorAll('.lang-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    if (lang === btn.dataset.lang) return;
-    lang = btn.dataset.lang;
-    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    applyLang();
-  });
-});
+
+            btn.addEventListener('click', (e) => {
+
+const newLang = e.target.getAttribute('data-lang');
+
+                if (currentLang === newLang) return;
+
+                
+
+                currentLang = newLang;
+
+               
+document.querySelectorAll('.lang-btn').forEach(b => {
+
+if (b.getAttribute('data-lang') === newLang) {
+
+                        b.classList.remove('text-slate-500',
+'hover:bg-slate-100');
+
+                        b.classList.add('bg-slate-200',
+'text-slate-800');
+
+                    } else {
+
+                        b.classList.remove('bg-slate-200',
+'text-slate-800');
+
+                        b.classList.add('text-slate-500',
+'hover:bg-slate-100');
+
+                    }
+
+                });
+
+ 
+
+                updateStaticTexts();
+
+ 
+
+if (isColorViewActive && currentRenderedPalette) {
+
+                    translateCurrentPalette();
+
+                }
+
+            });
+
+        });
+
+ 
+
+        // --- SƏHİFƏ KEÇİDLƏRİ VƏ BİLDİRİŞLƏR ---
+
+        window.switchView = function(viewId) {
+
+           
+document.getElementById('home-view').classList.add('hidden');
+
+           
+document.getElementById('focal-point-view').classList.add('hidden');
+
+           
+document.getElementById('color-hierarchy-view').classList.add('hidden');
+
+            
+
+document.getElementById(viewId + '-view').classList.remove('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+ 
+
+isColorViewActive = (viewId === 'color-hierarchy');
+
+if (isColorViewActive && document.getElementById('paletteContainer').children.length === 0) {
+
+                handlePaletteRequest();
+
+            }
+
+        };
+
+ 
+
+        window.showToast = function() {
+
+            const toast = document.getElementById('toast');
+
+// Geri qaytarmaq üçün içərisində original mətni bərpa edirik
+
+toast.innerHTML = `<span data-i18n="coming_soon">${translations[currentLang].coming_soon}</span>`;
+
+            toast.classList.remove('opacity-0',
+'translate-y-[-20px]', 'pointer-events-none');
+
+            
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+
+            toastTimeout = setTimeout(() => {
+
+                toast.classList.add('opacity-0',
+'translate-y-[-20px]', 'pointer-events-none');
+
+            }, 2500);
+
+        };
+
+ 
+
+        function copyToClipboard(text) {
+
+const textArea = document.createElement("textarea");
+
+            textArea.value = text;
+
+            document.body.appendChild(textArea);
+
+            textArea.select();
+
+            document.execCommand("copy");
+
+            document.body.removeChild(textArea);
+
+ 
+
+            const toast = document.getElementById('toast');
+
+toast.innerHTML = `<span class="font-bold">${text}</span> kopyalandı!`;
+
+            toast.classList.remove('opacity-0',
+'translate-y-[-20px]', 'pointer-events-none');
+
+            
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+
+            toastTimeout = setTimeout(() => {
+
+                toast.classList.add('opacity-0',
+'translate-y-[-20px]', 'pointer-events-none');
+
+            }, 2000);
+
+        }
+
+ 
+
+        // --- FOKAL NÖQTƏ MƏNTİQİ ---
 
 document.querySelectorAll('.algo-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    if (algo === btn.dataset.algo) return;
-    algo = btn.dataset.algo;
-    document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    if (globalStats) finalizeAnalysis(true);
-  });
-});
 
-document.querySelectorAll('.grid-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const g = btn.dataset.grid;
-    if (activeGrid === g) {
-      activeGrid = null;
-      btn.classList.remove('active');
-    } else {
-      activeGrid = g;
-      document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
-  });
-});
+            btn.addEventListener('click', (e) => {
 
-// File input
-document.getElementById('fileInput').addEventListener('change', e => {
-  if (e.target.files[0]) loadImage(e.target.files[0]);
-});
+const newAlgo = e.target.getAttribute('data-algo');
 
-// Drop zone
-const dropZone = document.getElementById('dropZone');
-dropZone.addEventListener('click', () => document.getElementById('fileInput').click());
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-dropZone.addEventListener('drop', e => {
-  e.preventDefault();
-  dropZone.classList.remove('dragover');
-  if (e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]);
-});
+                if (selectedAlgo === newAlgo) return;
 
-// Upload button also triggers from upload label
-document.querySelector('.upload-label').addEventListener('click', e => {
-  e.preventDefault();
-  document.getElementById('fileInput').click();
-});
+ 
 
-// ── IMAGE LOADING ─────────────────────────────────────────────────────────
-function loadImage(file) {
-  if (!file.type.startsWith('image/')) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    const img = new Image();
-    img.onload = () => {
-      currentImage = img;
-      canvas.width  = img.width;
-      canvas.height = img.height;
+                selectedAlgo = newAlgo;
 
-      // Switch to app view
-      dropPage.style.display = 'none';
-      appPage.classList.add('visible');
+               
+document.querySelectorAll('.algo-btn').forEach(b => {
 
-      // Reset results
-      resultsEmpty.style.display = '';
-      resultsContent.style.display = 'none';
+                    b.classList.remove('bg-white', 'shadow',
+'text-indigo-600');
 
-      // Start loading animation + analysis
-      startLoading();
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
+                    b.classList.add('text-slate-500');
 
-// ── LOADING UI ────────────────────────────────────────────────────────────
-function startLoading() {
-  isProcessingDone = false;
-  visualProgress   = 0;
-  loadStartTime    = performance.now();
+                });
 
-  loadRing.style.strokeDasharray = '0, 100';
-  loadPct.textContent = '0%';
-  loadStatus.textContent = T[lang].l_pixels;
+                e.target.classList.remove('text-slate-500');
 
-  loadOverlay.classList.add('visible');
+                e.target.classList.add('bg-white', 'shadow',
+'text-indigo-600');
 
-  if (loadAnimFrame) cancelAnimationFrame(loadAnimFrame);
-  tickLoading();
+ 
 
-  setTimeout(() => startChunkedAnalysis(), 50);
-}
+                if (globalStats && currentImage) {
 
-function tickLoading() {
-  const elapsed  = performance.now() - loadStartTime;
-  const minTime  = 3000;
-  const timePct  = (elapsed / minTime) * 100;
+                    finalizeAnalysisMath(true);
 
-  let target = isProcessingDone
-    ? (elapsed < minTime ? timePct : 100)
-    : Math.min(timePct, 90);
+                }
 
-  visualProgress += (target - visualProgress) * 0.1;
-  const pct = Math.max(0, Math.min(100, Math.round(visualProgress)));
+            });
 
-  loadRing.style.strokeDasharray = `${pct}, 100`;
-  loadPct.textContent = `${pct}%`;
+        });
 
-  if      (pct < 30)  loadStatus.textContent = T[lang].l_pixels;
-  else if (pct < 60)  loadStatus.textContent = T[lang].l_saliency;
-  else if (pct < 85)  loadStatus.textContent = T[lang].l_heatmap;
-  else if (pct < 100) loadStatus.textContent = T[lang].l_cluster;
-  else                loadStatus.textContent = T[lang].l_done;
+ 
 
-  if (pct < 99.5 || !isProcessingDone || elapsed < minTime) {
-    loadAnimFrame = requestAnimationFrame(tickLoading);
-  } else {
-    loadPct.textContent = '100%';
-    loadRing.style.strokeDasharray = '100, 100';
-    finishLoading();
-  }
-}
+const imageLoader = document.getElementById('imageLoader');
 
-function finishLoading() {
-  setTimeout(() => {
-    loadOverlay.classList.remove('visible');
+const canvas = document.getElementById('mainCanvas');
 
-    // Show results
-    resultsEmpty.style.display = 'none';
-    resultsContent.style.display = '';
+        const ctx = canvas.getContext('2d');
 
-    // Show slider hint briefly
-    sliderHint.classList.remove('hidden');
-    if (hintTimer) clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => sliderHint.classList.add('hidden'), 5000);
+        
 
-    slider.value = 50;
+        document.addEventListener('click', (e) => {
 
-    if (animId) cancelAnimationFrame(animId);
-    animate();
-  }, 300);
-}
+            if (e.target.classList.contains('grid-btn')) {
 
-// ── CORE ANALYSIS ─────────────────────────────────────────────────────────
-function startChunkedAnalysis() {
-  ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const data      = imageData.data;
-  const w         = canvas.width;
-  const h         = canvas.height;
+const gridType = e.target.getAttribute('data-grid');
 
-  blockSize = Math.max(15, Math.floor(Math.min(w, h) / 35));
-  allBlocks = [];
+const gridBtns = document.querySelectorAll('.grid-btn');
 
-  let gSumR = 0, gSumG = 0, gSumB = 0, totalBlocks = 0;
-  let y = 0;
+                
 
-  function processChunk() {
-    const endY = Math.min(y + blockSize * 6, h);
+                if (activeGrid === gridType) {
 
-    for (; y < endY; y += blockSize) {
-      for (let x = 0; x < w; x += blockSize) {
-        let sumR = 0, sumG = 0, sumB = 0, sumL = 0, sumL2 = 0, count = 0;
+                    activeGrid = null;
 
-        for (let by = 0; by < blockSize && y + by < h; by += 4) {
-          for (let bx = 0; bx < blockSize && x + bx < w; bx += 4) {
-            const i = ((y + by) * w + (x + bx)) * 4;
-            const r = data[i], g = data[i+1], b = data[i+2];
-            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-            sumR += r; sumG += g; sumB += b;
-            sumL += lum; sumL2 += lum * lum;
-            count++;
-          }
+                    gridBtns.forEach(b => {
+
+                        b.classList.remove('bg-emerald-100',
+'text-emerald-700', 'border-emerald-300');
+
+                        b.classList.add('bg-white',
+'text-slate-500', 'border-slate-300');
+
+                    });
+
+                } else {
+
+                    activeGrid = gridType;
+
+                    gridBtns.forEach(b => {
+
+                        b.classList.remove('bg-emerald-100',
+'text-emerald-700', 'border-emerald-300');
+
+                        b.classList.add('bg-white',
+'text-slate-500', 'border-slate-300');
+
+                    });
+
+                    e.target.classList.remove('bg-white',
+'text-slate-500', 'border-slate-300');
+
+                    e.target.classList.add('bg-emerald-100',
+'text-emerald-700', 'border-emerald-300');
+
+                }
+
+            }
+
+        });
+
+ 
+
+        if(imageLoader) {
+
+            imageLoader.addEventListener('change',
+function(e) {
+
+                const file = e.target.files[0];
+
+                if (!file) return;
+
+ 
+
+                activeGrid = null;
+
+                globalStats = null;
+
+ 
+
+               
+document.getElementById('canvasContainer').classList.add('hidden');
+
+               
+document.getElementById('resultsContainer').classList.add('hidden'); 
+
+               
+document.getElementById('gridTools').classList.add('hidden');
+
+                document.getElementById('gridTools').classList.remove('flex');
+
+                
+
+                const reader = new FileReader();
+
+                reader.onload = function(event) {
+
+                    const img = new Image();
+
+                    img.onload = function() {
+
+                        currentImage = img;
+
+                        canvas.width = img.width;
+
+                        canvas.height = img.height;
+
+                        
+
+                       
+document.getElementById('loadingOverlay').classList.remove('hidden');
+
+                       
+document.getElementById('loadingOverlay').classList.add('flex');
+
+                       
+document.getElementById('loadingPercent').innerText = "0%";
+
+                       
+document.getElementById('loadingRing').style.strokeDasharray = "0, 100";
+
+                       
+document.getElementById('loadingStatusText').innerText = translations[currentLang].analysis_start;
+
+                        
+
+loadingStartTime = performance.now();
+
+                        isProcessingDone = false;
+
+                        currentVisualProgress = 0;
+
+if (loadingAnimFrame) cancelAnimationFrame(loadingAnimFrame);
+
+                        
+
+                        updateLoadingUI();
+
+                        setTimeout(() =>
+startChunkedAnalysis(), 50);
+
+                    }
+
+                    img.src = event.target.result;
+
+                }
+
+                reader.readAsDataURL(file);
+
+            });
+
         }
 
-        if (count > 0) {
-          const mR = sumR / count, mG = sumG / count, mB = sumB / count;
-          const mL = sumL / count;
-          const variance = Math.max(0, (sumL2 / count) - (mL * mL));
-          allBlocks.push({ x: x + blockSize / 2, y: y + blockSize / 2, meanR: mR, meanG: mG, meanB: mB, variance });
-          gSumR += mR; gSumG += mG; gSumB += mB;
-          totalBlocks++;
+ 
+
+        function updateLoadingUI() {
+
+const elapsed = performance.now() - loadingStartTime;
+
+            const minLoadingTime = 3000; 
+
+            
+
+let timeBasedProgress = (elapsed / minLoadingTime) * 100;
+
+            let targetVisualProgress = 0;
+
+            
+
+            if (!isProcessingDone) {
+
+targetVisualProgress = Math.min(timeBasedProgress, 90);
+
+            } else {
+
+                if (elapsed < minLoadingTime) {
+
+targetVisualProgress = timeBasedProgress;
+
+                } else {
+
+                    targetVisualProgress = 100;
+
+                }
+
+            }
+
+ 
+
+currentVisualProgress += (targetVisualProgress - currentVisualProgress) * 0.1;
+
+            const displayVal = Math.max(0, Math.min(100,
+Math.round(currentVisualProgress)));
+
+ 
+
+           
+document.getElementById('loadingPercent').innerText = `${displayVal}%`;
+
+           
+document.getElementById('loadingRing').style.strokeDasharray = `${displayVal},
+100`;
+
+ 
+
+const statText = document.getElementById('loadingStatusText');
+
+            if (displayVal < 30) {
+
+statText.innerText = translations[currentLang].pixels;
+
+            } else if (displayVal < 60) {
+
+statText.innerText = translations[currentLang].saliency;
+
+            } else if (displayVal < 85) {
+
+statText.innerText = translations[currentLang].heatmap;
+
+            } else if (displayVal < 100) {
+
+statText.innerText = translations[currentLang].clustering;
+
+            } else {
+
+statText.innerText = translations[currentLang].results_prep;
+
+            }
+
+ 
+
+if (displayVal < 99.5 || !isProcessingDone || elapsed < minLoadingTime) {
+
+loadingAnimFrame = requestAnimationFrame(updateLoadingUI);
+
+            } else {
+
+               
+document.getElementById('loadingPercent').innerText = `100%`;
+
+               
+document.getElementById('loadingRing').style.strokeDasharray = `100, 100`;
+
+                finishLoading();
+
+            }
+
         }
-      }
-    }
 
-    if (y < h) {
-      requestAnimationFrame(processChunk);
-    } else {
-      globalStats = { width: w, height: h, globalMeanR: gSumR / totalBlocks, globalMeanG: gSumG / totalBlocks, globalMeanB: gSumB / totalBlocks };
-      finalizeAnalysis(false);
-    }
-  }
+ 
 
-  requestAnimationFrame(processChunk);
-}
+        function startChunkedAnalysis() {
 
-function finalizeAnalysis(isInstant = false) {
-  if (!globalStats) return;
-  const { width: w, height: h, globalMeanR, globalMeanG, globalMeanB } = globalStats;
+            ctx.drawImage(currentImage, 0, 0, canvas.width,
+canvas.height);
 
-  const cx     = w / 2;
-  const cy     = h / 2;
-  const maxD   = Math.hypot(cx, cy);
+            const imageData = ctx.getImageData(0, 0,
+canvas.width, canvas.height);
 
-  // Score each block
-  for (const blk of allBlocks) {
-    const colorDiff = Math.hypot(blk.meanR - globalMeanR, blk.meanG - globalMeanG, blk.meanB - globalMeanB);
-    const uniqueness = colorDiff * colorDiff * 0.4;
+            const data = imageData.data;
 
-    if (algo === 'standard') {
-      const d = Math.hypot(blk.x - cx, blk.y - cy);
-      const cw = 1 - (d / maxD) * 0.5;
-      blk.score = (blk.variance + uniqueness) * cw;
-    } else {
-      const pts = [
-        { x: w/3, y: h/3 }, { x: 2*w/3, y: h/3 },
-        { x: w/3, y: 2*h/3 }, { x: 2*w/3, y: 2*h/3 }
-      ];
-      let minD = Infinity;
-      for (const p of pts) { const d = Math.hypot(blk.x - p.x, blk.y - p.y); if (d < minD) minD = d; }
-      const tw = 1 - (minD / maxD) * 0.8;
-      blk.score = (blk.variance * 1.5 + uniqueness * 0.2) * Math.max(0.2, tw);
-    }
-  }
+            const width = canvas.width;
 
-  // Cluster
-  const sorted     = [...allBlocks].sort((a, b) => b.score - a.score);
-  const mergeDist  = Math.min(w, h) * 0.25;
-  const clusters   = [];
+            const height = canvas.height;
 
-  for (const blk of sorted) {
-    let merged = false;
-    for (const cl of clusters) {
-      if (Math.hypot(blk.x - cl.x, blk.y - cl.y) < mergeDist) {
-        cl.score += blk.score;
-        merged = true;
-        break;
-      }
-    }
-    if (!merged) clusters.push({ x: blk.x, y: blk.y, score: blk.score, phase: Math.random() * Math.PI * 2 });
-  }
+ 
 
-  clusters.sort((a, b) => b.score - a.score);
-  focalPoints = clusters.slice(0, 2);
+            blockSize = Math.max(15,
+Math.floor(Math.min(width, height) / 35));
 
-  buildResultsUI();
+            allBlocks = [];
 
-  if (!isInstant) isProcessingDone = true;
-}
+ 
 
-// ── RESULTS UI ────────────────────────────────────────────────────────────
-function buildResultsUI() {
-  if (!focalPoints.length) return;
-  const t = T[lang];
+let globalSumR = 0, globalSumG = 0, globalSumB = 0;
 
-  const totalScore = focalPoints.reduce((s, p) => s + p.score, 0);
-  const maxScore   = focalPoints[0].score;
+            let totalValidBlocks = 0;
 
-  // Appeal score
-  const focusClarity = maxScore / totalScore;
-  let appealScore = Math.round(focusClarity * 100 * 0.7 + 40);
-  if (focalPoints.length > 3) appealScore -= focalPoints.length * 3;
-  appealScore = Math.max(35, Math.min(98, appealScore));
-  const estSec = (2.5 + focalPoints.length * 0.5 + (appealScore / 100) * 3).toFixed(1);
+            let y = 0;
 
-  appealVal.textContent  = appealScore;
-  viewTimeVal.textContent = estSec;
+ 
 
-  // Focal point cards
-  focalCards.innerHTML = '';
-  focalPoints.forEach((fp, i) => {
-    fp.percentage = Math.round((fp.score / totalScore) * 100);
-    const isP1 = i === 0;
-    const cls  = isP1 ? 'p1' : 'p2';
+            function processChunk() {
 
-    // Badge
-    let badge = '';
-    if      (fp.percentage > 50) badge = `<span class="fp-badge badge-high">${t.badge_high}</span>`;
-    else if (fp.percentage > 30) badge = `<span class="fp-badge badge-mid">${t.badge_mid}</span>`;
-    else                         badge = `<span class="fp-badge badge-low">${t.badge_low}</span>`;
+const chunkEndY = Math.min(y + blockSize * 6, height);
 
-    // Description
-    let desc = '';
-    let rec  = '';
+ 
 
-    if (isP1) {
-      let stateStr = fp.percentage > 50 ? t.state_strong : fp.percentage > 30 ? t.state_ideal : t.state_weak;
-      desc = `${t.anchor} ${stateStr}`;
+                for (; y < chunkEndY; y += blockSize) {
 
-      // Recommendation
-      const distToCenter = Math.hypot(fp.x - canvas.width/2, fp.y - canvas.height/2);
-      const centerThresh = Math.min(canvas.width, canvas.height) * 0.15;
-      const p2 = focalPoints[1];
-      const p2Diff = p2 ? Math.abs(fp.percentage - p2.percentage) : 100;
+for (let x = 0; x < width; x += blockSize) {
 
-      if (p2 && p2Diff < 15)        rec = t.rec_comp;
-      else if (distToCenter > centerThresh) rec = t.rec_center;
-      else if (fp.percentage > 55)   rec = t.rec_dom;
-      else                           rec = t.rec_good;
-    }
+                        let sumR = 0, sumG = 0, sumB = 0;
 
-    const recHtml = (isP1 && rec) ? `
-      <div class="rec-box" style="margin-top:10px">
-        <div class="rec-title">${t.rec_title}</div>
-        <p>${rec}</p>
-      </div>` : '';
+                        let sumLum = 0, sumLumSq = 0;
 
-    focalCards.innerHTML += `
-      <div class="fp-card ${cls}">
-        <div class="fp-header">
-          <div class="fp-label">
-            <div class="fp-dot"></div>
-            <div class="fp-name">P${i+1} ${t.target}</div>
-          </div>
-          ${badge}
-        </div>
-        <div class="fp-pct-row">
-          <div class="fp-pct-bar"><div class="fp-pct-fill" style="width:${fp.percentage}%"></div></div>
-          <div class="fp-pct-num">${fp.percentage}%</div>
-        </div>
-        ${desc ? `<div class="fp-desc">${desc}</div>` : ''}
-        ${recHtml}
-      </div>`;
-  });
+                        let count = 0;
 
-  // Dual focus warning
-  if (focalPoints.length >= 2) {
-    const diff = Math.abs(focalPoints[0].percentage - focalPoints[1].percentage);
-    dualSection.style.display = diff < 15 ? '' : 'none';
-  }
-}
+ 
 
-// ── CANVAS ANIMATION ──────────────────────────────────────────────────────
-function animate() {
-  time += 0.03;
+for (let by = 0; by < blockSize && y + by < height; by += 4) {
 
-  const sliderVal = parseFloat(slider.value);
-  const splitX    = canvas.width * (sliderVal / 100);
+for (let bx = 0; bx < blockSize && x + bx < width; bx += 4) {
 
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+const i = ((y + by) * width + (x + bx)) * 4;
 
-  // Heatmap clipped to left of slider
-  if (splitX > 0) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, splitX, canvas.height);
-    ctx.clip();
+const r = data[i], g = data[i+1], b = data[i+2];
 
-    // Dark overlay on heatmap side
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+ 
 
-    // Draw block heatmap
-    const maxScore = allBlocks.length > 0 ? Math.max(...allBlocks.map(b => b.score)) : 1;
-    const mergeDist = Math.min(canvas.width, canvas.height) * 0.25;
+sumR += r; sumG += g; sumB += b;
 
-    ctx.globalCompositeOperation = 'screen';
+const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
-    for (const blk of allBlocks) {
-      let nearFocal = false;
-      for (const fp of focalPoints) {
-        if (Math.hypot(blk.x - fp.x, blk.y - fp.y) < mergeDist * 1.5) { nearFocal = true; break; }
-      }
-      if (!nearFocal) continue;
+sumLum += lum; sumLumSq += lum * lum;
 
-      const normScore = blk.score / maxScore;
-      if (normScore < 0.08 || isNaN(normScore)) continue;
+                                count++;
 
-      const heat   = Math.pow(normScore, 1.4);
-      const radius = blockSize * 4.5;
-      const hue    = Math.round((1 - heat) * 240);
-      const alpha  = Math.max(0, Math.min(1, heat * 0.55));
+                            }
 
-      const grad = ctx.createRadialGradient(blk.x, blk.y, 0, blk.x, blk.y, radius);
-      grad.addColorStop(0,   `hsla(${hue},100%,50%,${alpha.toFixed(3)})`);
-      grad.addColorStop(0.4, `hsla(${hue},100%,50%,${(alpha * 0.4).toFixed(3)})`);
-      grad.addColorStop(1,   `hsla(${hue},100%,50%,0)`);
+                        }
 
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(blk.x, blk.y, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
+ 
 
-    // Focal point markers
-    ctx.globalCompositeOperation = 'source-over';
-    focalPoints.forEach((fp, i) => {
-      const pulse = Math.sin(time + fp.phase) * 1.5 + 3.5;
+                        if (count > 0) {
 
-      ctx.beginPath();
-      ctx.arc(fp.x, fp.y, pulse, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff';
-      ctx.shadowColor = i === 0 ? '#ff4400' : '#ffcc00';
-      ctx.shadowBlur  = 14;
-      ctx.fill();
-      ctx.shadowBlur  = 0;
+                            const meanR = sumR / count,
+meanG = sumG / count, meanB = sumB / count;
 
-      const fontSize = Math.max(13, canvas.width * 0.014);
-      ctx.font = `bold ${fontSize}px 'Barlow', sans-serif`;
-      ctx.fillStyle  = '#fff';
-      ctx.shadowColor = 'rgba(0,0,0,0.9)';
-      ctx.shadowBlur  = 6;
-      ctx.fillText(`P${i+1} (${fp.percentage}%)`, fp.x + 12, fp.y + 4);
-      ctx.shadowBlur  = 0;
-    });
+                            const meanLum = sumLum / count;
 
-    ctx.restore();
-  }
+                            const variance = Math.max(0,
+(sumLumSq / count) - (meanLum * meanLum));
 
-  // Slider divider line
-  if (sliderVal > 0 && sliderVal < 100) {
-    ctx.globalCompositeOperation = 'source-over';
-    const lw = Math.max(2, canvas.width * 0.003);
+                            
 
-    ctx.beginPath();
-    ctx.moveTo(splitX, 0);
-    ctx.lineTo(splitX, canvas.height);
-    ctx.lineWidth   = lw;
-    ctx.strokeStyle = '#fff';
-    ctx.shadowColor = 'rgba(0,0,0,0.5)';
-    ctx.shadowBlur  = 6;
-    ctx.stroke();
-    ctx.shadowBlur  = 0;
+                            allBlocks.push({
 
-    const hr = Math.max(16, canvas.width * 0.016);
-    ctx.beginPath();
-    ctx.arc(splitX, canvas.height / 2, hr, 0, Math.PI * 2);
-    ctx.fillStyle   = '#fff';
-    ctx.shadowColor = 'rgba(0,0,0,0.35)';
-    ctx.shadowBlur  = 5;
-    ctx.fill();
-    ctx.shadowBlur  = 0;
+                                x: x + blockSize / 2,
 
-    ctx.fillStyle    = '#444';
-    ctx.font         = `bold ${hr}px sans-serif`;
-    ctx.textAlign    = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('⟨ ⟩', splitX, canvas.height / 2);
-    ctx.textAlign    = 'left';
-    ctx.textBaseline = 'alphabetic';
-  }
+                                y: y + blockSize / 2,
 
-  // Grid overlay
-  if (activeGrid) {
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-    ctx.lineWidth   = Math.max(1.5, canvas.width * 0.002);
-    ctx.shadowColor = 'rgba(0,0,0,0.8)';
-    ctx.shadowBlur  = 6;
-    const W = canvas.width, H = canvas.height;
+                                meanR, meanG, meanB,
+variance
 
-    ctx.beginPath();
-    if (activeGrid === 'thirds') {
-      ctx.moveTo(W/3, 0);   ctx.lineTo(W/3, H);
-      ctx.moveTo(2*W/3, 0); ctx.lineTo(2*W/3, H);
-      ctx.moveTo(0, H/3);   ctx.lineTo(W, H/3);
-      ctx.moveTo(0, 2*H/3); ctx.lineTo(W, 2*H/3);
+                            });
 
-    } else if (activeGrid === 'golden') {
-      const p = 0.381966, q = 0.618034;
-      ctx.moveTo(W*p, 0); ctx.lineTo(W*p, H);
-      ctx.moveTo(W*q, 0); ctx.lineTo(W*q, H);
-      ctx.moveTo(0, H*p); ctx.lineTo(W, H*p);
-      ctx.moveTo(0, H*q); ctx.lineTo(W, H*q);
+ 
 
-    } else if (activeGrid === 'triangle') {
-      ctx.moveTo(0, 0); ctx.lineTo(W, H);
-      const ix = (H*H*W) / (H*H + W*W);
-      const iy = (H/W) * ix;
-      ctx.moveTo(0, H); ctx.lineTo(ix, iy);
-      ctx.moveTo(W, 0); ctx.lineTo(W - ix, H - iy);
+globalSumR += meanR; globalSumG += meanG; globalSumB += meanB;
 
-    } else if (activeGrid === 'spiral') {
-      let cx = 0, cy = 0, cw = W, ch = H;
-      if (W/H > 1.618) { cw = H * 1.618; cx = (W - cw) / 2; }
-      else              { ch = W / 1.618; cy = (H - ch) / 2; }
-      let state = 0;
-      for (let i = 0; i < 12; i++) {
-        const r = (state % 2 === 0) ? ch : cw;
-        if (r < 2) break;
-        ctx.rect(cx, cy, state%2===0 ? r : cw, state%2===0 ? ch : r);
-        if      (state === 0) { ctx.arc(cx+r, cy+r, r, Math.PI, 1.5*Math.PI); cx += r; cw -= r; }
-        else if (state === 1) { ctx.arc(cx, cy+r, r, 1.5*Math.PI, 2*Math.PI); cy += r; ch -= r; }
-        else if (state === 2) { ctx.arc(cx, cy, r, 0, 0.5*Math.PI); cw -= r; }
-        else if (state === 3) { ctx.arc(cx+cw, cy, r, 0.5*Math.PI, Math.PI); ch -= r; }
-        state = (state + 1) % 4;
-      }
-    }
+                            totalValidBlocks++;
 
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-  }
+                        }
 
-  animId = requestAnimationFrame(animate);
-}
-</script>
+                    }
+
+                }
+
+ 
+
+                if (y < height) {
+
+                    requestAnimationFrame(processChunk);
+
+                } else {
+
+                    globalStats = { width, height,
+globalSumR, globalSumG, globalSumB, totalValidBlocks };
+
+                    finalizeAnalysisMath(false);
+
+                }
+
+            }
+
+ 
+
+            requestAnimationFrame(processChunk);
+
+        }
+
+ 
+
+function finalizeAnalysisMath(isInstantSwap = false) {
+
+            if (!globalStats) return;
+
+            const { width, height, globalSumR, globalSumG,
+globalSumB, totalValidBlocks } = globalStats;
+
+ 
+
+const globalMeanR = globalSumR / totalValidBlocks;
+
+const globalMeanG = globalSumG / totalValidBlocks;
+
+const globalMeanB = globalSumB / totalValidBlocks;
+
+ 
+
+            const centerX = width / 2;
+
+            const centerY = height / 2;
+
+            const maxDist = Math.hypot(centerX, centerY);
+
+ 
+
+            for (const block of allBlocks) {
+
+                const detailScore = block.variance;
+
+                const colorDiff = Math.hypot(
+
+                    block.meanR - globalMeanR,
+
+                    block.meanG - globalMeanG,
+
+                    block.meanB - globalMeanB
+
+                );
+
+const uniquenessScore = colorDiff * colorDiff * 0.4;
+
+                
+
+                if (selectedAlgo === 'standard') {
+
+const distToCenter = Math.hypot(block.x - centerX, block.y - centerY);
+
+const centerWeight = 1 - (distToCenter / maxDist) * 0.5;
+
+block.score = (detailScore + uniquenessScore) * centerWeight;
+
+                } else {
+
+                    let minThirdsDist = Infinity;
+
+                    const pts = [
+
+{x: width/3, y: height/3}, {x: 2*width/3, y: height/3},
+
+{x: width/3, y: 2*height/3}, {x: 2*width/3, y: 2*height/3}
+
+                    ];
+
+                    for (let pt of pts) {
+
+                        let d = Math.hypot(block.x - pt.x,
+block.y - pt.y);
+
+if (d < minThirdsDist) minThirdsDist = d;
+
+                    }
+
+const thirdsWeight = 1 - (minThirdsDist / maxDist) * 0.8;
+
+block.score = (detailScore * 1.5 + uniquenessScore * 0.2) * Math.max(0.2, thirdsWeight);
+
+                }
+
+            }
+
+ 
+
+const sortedBlocks = [...allBlocks].sort((a, b) => b.score - a.score);
+
+ 
+
+            let clusters = [];
+
+const mergeDistance = Math.min(width, height) * 0.25;
+
+ 
+
+            for (const block of sortedBlocks) {
+
+                let merged = false;
+
+                for (const cluster of clusters) {
+
+                    if (Math.hypot(block.x - cluster.x,
+block.y - cluster.y) < mergeDistance) {
+
+                        merged = true;
+
+                        cluster.score += block.score; 
+
+                        break;
+
+                    }
+
+                }
+
+                if (!merged) {
+
+                    clusters.push({ x: block.x, y: block.y,
+score: block.score, phase: Math.random() * Math.PI * 2 });
+
+                }
+
+            }
+
+ 
+
+            clusters.sort((a, b) => b.score - a.score);
+
+            focalPoints = clusters.slice(0, 2);
+
+ 
+
+            generateUIResults();
+
+            
+
+            if (!isInstantSwap) {
+
+                isProcessingDone = true; 
+
+            }
+
+        }
+
+ 
+
+        function finishLoading() {
+
+            setTimeout(() => {
+
+               
+document.getElementById('loadingOverlay').classList.add('hidden');
+
+               
+document.getElementById('loadingOverlay').classList.remove('flex');
+
+                
+
+               
+document.getElementById('canvasContainer').classList.remove('hidden');
+
+               
+document.getElementById('resultsContainer').classList.remove('hidden'); 
+
+               
+document.getElementById('gridTools').classList.remove('hidden');
+
+               
+document.getElementById('gridTools').classList.add('flex');
+
+                
+
+const sliderHint = document.getElementById('sliderHint');
+
+                sliderHint.classList.remove('hidden',
+'opacity-0');
+
+                sliderHint.classList.add('opacity-100');
+
+                
+
+                if (hintTimeout) clearTimeout(hintTimeout);
+
+                
+
+                hintTimeout = setTimeout(() => {
+
+                   
+sliderHint.classList.remove('opacity-100');
+
+                    sliderHint.classList.add('opacity-0');
+
+                    setTimeout(() =>
+sliderHint.classList.add('hidden'), 1000);
+
+                }, 6000);
+
+                
+
+               
+document.getElementById('compareSlider').value = 50; 
+
+                
+
+if (animationId) cancelAnimationFrame(animationId);
+
+                animate();
+
+            }, 300); 
+
+        }
+
+ 
+
+        function generateUIResults() {
+
+const totalScore = focalPoints.reduce((sum, p) => sum + p.score, 0);
+
+const maxFocalScore = focalPoints.length > 0 ? focalPoints[0].score : 1;
+
+ 
+
+            let appealScore = 0;
+
+            let estSeconds = 0;
+
+ 
+
+            if (focalPoints.length > 0) {
+
+const focusClarity = maxFocalScore / totalScore;
+
+appealScore = Math.round((focusClarity * 100) * 0.7 + 40);
+
+if (focalPoints.length > 3) appealScore -= (focalPoints.length * 3);
+
+                appealScore = Math.max(35, Math.min(98,
+appealScore));
+
+estSeconds = (2.5 + (focalPoints.length * 0.5) + (appealScore / 100) * 3).toFixed(1);
+
+            }
+
+            
+
+           
+document.getElementById('scorePercent').innerText = `${appealScore}%`;
+
+document.getElementById('viewTimeEst').innerText = estSeconds;
+
+ 
+
+const resultsList = document.getElementById('resultsList');
+
+            resultsList.innerHTML = ''; 
+
+            const t = translations[currentLang];
+
+            
+
+            focalPoints.forEach((point, index) => {
+
+point.percentage = Math.round((point.score / totalScore) * 100);
+
+                
+
+                let dynamicDescription = "";
+
+                let accuracyBadge = "";
+
+                let percentageDisplay = "";
+
+ 
+
+                const isP1 = index === 0;
+
+const colorClass = isP1 ? 'text-emerald-700' : 'text-amber-600';
+
+const bgClass = isP1 ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200';
+
+ 
+
+                if (isP1) {
+
+                    let clarityState = "";
+
+                    if (point.percentage > 50) {
+
+                        clarityState = t.state_strong;
+
+                    } else if (point.percentage > 30) {
+
+                        clarityState = t.state_ideal;
+
+                    } else {
+
+                        clarityState = t.state_weak;
+
+                    }
+
+ 
+
+                    const w = canvas.width;
+
+                    const h = canvas.height;
+
+const distToCenter = Math.hypot(point.x - w/2, point.y - h/2);
+
+const centerThresh = Math.min(w, h) * 0.15;
+
+                    const p2Point = focalPoints.length >
+1 ? focalPoints[1] : null;
+
+ 
+
+                    let singleRecommendation = "";
+
+if (p2Point && (p2Point.score / point.score) > 0.6) {
+
+                        singleRecommendation = t.rec_comp;
+
+} else if (distToCenter >= centerThresh) {
+
+                        singleRecommendation = t.rec_center;
+
+                    } else if (point.percentage > 55) {
+
+                        singleRecommendation = t.rec_dom;
+
+                    } else {
+
+                        singleRecommendation = t.rec_good;
+
+                    }
+
+ 
+
+                    let dualFocalWarning = "";
+
+if (p2Point && (point.percentage - p2Point.percentage <= 15 || (p2Point.percentage / point.percentage) >=
+0.75)) {
+
+                        dualFocalWarning = `
+
+<div class="mt-4 mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-lg shadow-sm">
+
+<div class="flex items-center gap-2 mb-2">
+
+<svg class="w-4 h-4 text-rose-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+clip-rule="evenodd"></path></svg>
+
+<h4 class="font-bold text-[11.5px] text-rose-700 uppercase tracking-wider">${t.dual_title}</h4>
+
+                                </div>
+
+<p class="text-[12px] text-slate-700 leading-relaxed">${t.dual_desc}</p>
+
+                            </div>
+
+                        `;
+
+                    }
+
+ 
+
+                    dynamicDescription = `
+
+<p class="mb-3 text-[13px] text-slate-700">${t.anchor} ${clarityState}</p>
+
+                        ${dualFocalWarning}
+
+                        
+
+<div class="mt-4 p-4 bg-white rounded-lg border border-emerald-100 shadow-sm">
+
+<div class="flex items-center mb-2">
+
+<p class="font-bold text-[11px] text-emerald-600 uppercase tracking-wider">${t.rec_title}</p>
+
+<span class="ml-2 px-1.5 py-0.5 bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase rounded">Beta</span>
+
+                            </div>
+
+<p class="text-[12.5px] text-slate-700 leading-relaxed">${singleRecommendation}</p>
+
+                        </div>
+
+                    `;
+
+accuracyBadge = `<span class="inline-flex items-center px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase rounded">${t.high_acc}</span>`;
+
+                    
+
+                    percentageDisplay = `
+
+<div class="relative w-14 h-14 shrink-0">
+
+<svg class="w-full h-full transform -rotate-90 drop-shadow-sm" viewBox="0 0 36 36">
+
+<path class="text-emerald-200" stroke-width="3.5"
+stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+
+<path class="text-emerald-500 animate-ring" stroke-width="3.5"
+stroke-dasharray="${point.percentage}, 100" stroke-linecap="round" stroke="currentColor"
+fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+
+                            </svg>
+
+<div class="absolute inset-0 flex items-center justify-center">
+
+<span class="text-[13px] font-black text-emerald-700">${point.percentage}%</span>
+
+                            </div>
+
+                        </div>
+
+                    `;
+
+                } else {
+
+                    if (point.percentage > 25) {
+
+accuracyBadge = `<span class="inline-flex items-center px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold uppercase rounded">${t.mid_comp}</span>`;
+
+                    } else if (point.percentage > 10) {
+
+accuracyBadge = `<span class="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold uppercase rounded">${t.bal_target}</span>`;
+
+                    } else {
+
+accuracyBadge = `<span class="inline-flex items-center px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold uppercase rounded">${t.weak_eff}</span>`;
+
+                    }
+
+                    
+
+                    dynamicDescription = ``; 
+
+percentageDisplay = `<span class="font-black text-xl ${colorClass}">${point.percentage}%</span>`;
+
+                }
+
+ 
+
+                resultsList.innerHTML += `
+
+<div class="p-4 rounded-xl border ${bgClass} transition-all flex flex-col justify-center">
+
+<div class="flex items-center justify-between ${isP1 && dynamicDescription ? 'mb-4 border-b border-black/10 pb-4' : ''}">
+
+<div class="flex items-center gap-3">
+
+<span class="font-bold text-lg ${colorClass}">P${index + 1}
+${t.target}</span>
+
+                                ${accuracyBadge}
+
+                            </div>
+
+                            ${percentageDisplay}
+
+                        </div>
+
+${dynamicDescription ? `<div class="flex-grow">${dynamicDescription}</div>` : ''}
+
+                    </div>
+
+                `;
+
+            });
+
+        }
+
+ 
+
+        function animate() {
+
+            time += 0.03; 
+
+            
+
+const compareSlider = document.getElementById('compareSlider');
+
+            const sliderVal = compareSlider.value;
+
+            const splitX = canvas.width * (sliderVal / 100);
+
+ 
+
+            ctx.globalCompositeOperation = 'source-over';
+
+            ctx.clearRect(0, 0, canvas.width,
+canvas.height);
+
+            ctx.drawImage(currentImage, 0, 0, canvas.width,
+canvas.height);
+
+ 
+
+            if (splitX > 0) {
+
+                ctx.save();
+
+                ctx.beginPath();
+
+                ctx.rect(0, 0, splitX, canvas.height);
+
+                ctx.clip(); 
+
+ 
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+
+                ctx.fillRect(0, 0, canvas.width,
+canvas.height);
+
+ 
+
+const maxScore = allBlocks.length > 0 ? Math.max(...allBlocks.map(b => b.score)) : 1;
+
+                
+
+                ctx.globalCompositeOperation = 'screen';
+
+ 
+
+                const mergeDist = Math.min(canvas.width,
+canvas.height) * 0.25;
+
+ 
+
+                allBlocks.forEach(block => {
+
+                    let nearFocal = false;
+
+                    for (const fp of focalPoints) {
+
+                        if (Math.hypot(block.x - fp.x,
+block.y - fp.y) < mergeDist * 1.5) {
+
+                            nearFocal = true;
+
+                            break;
+
+                        }
+
+                    }
+
+                    if (!nearFocal) return;
+
+ 
+
+                    const normScore = Math.max(0,
+block.score / maxScore);
+
+if (normScore < 0.08 || isNaN(normScore)) return;
+
+ 
+
+                    const heat = Math.pow(normScore, 1.4); 
+
+                    const radius = blockSize * 4.5; 
+
+                    
+
+const gradient = ctx.createRadialGradient(block.x, block.y, 0, block.x, block.y, radius);
+
+                    
+
+const hue = Math.round((1 - heat) * 240);
+
+                    const alpha = Math.max(0, Math.min(1,
+heat * 0.55));
+
+ 
+
+                    gradient.addColorStop(0, `hsla(${hue},
+100%, 50%, ${alpha.toFixed(3)})`);
+
+                    gradient.addColorStop(0.4, `hsla(${hue},
+100%, 50%, ${(alpha * 0.4).toFixed(3)})`);
+
+                    gradient.addColorStop(1, `hsla(${hue},
+100%, 50%, 0)`);
+
+ 
+
+                    ctx.fillStyle = gradient;
+
+                    ctx.beginPath();
+
+                    ctx.arc(block.x, block.y, radius, 0,
+Math.PI * 2);
+
+                    ctx.fill();
+
+                });
+
+ 
+
+ctx.globalCompositeOperation = 'source-over';
+
+ 
+
+                focalPoints.forEach((point, index) => {
+
+const pulse = Math.sin(time + point.phase) * 1.5 + 3.5;
+
+ 
+
+                    ctx.beginPath();
+
+                    ctx.arc(point.x, point.y, pulse, 0,
+Math.PI * 2);
+
+                    ctx.fillStyle = '#ffffff';
+
+ctx.shadowColor = index === 0 ? '#ff0000' : '#ffff00';
+
+                    ctx.shadowBlur = 12;
+
+                    ctx.fill();
+
+                    ctx.shadowBlur = 0; 
+
+ 
+
+                    ctx.fillStyle = '#ffffff';
+
+                    ctx.font = `bold ${Math.max(13,
+canvas.width * 0.014)}px sans-serif`;
+
+ctx.shadowColor = "rgba(0,0,0,1)";
+
+                    ctx.shadowBlur = 6;
+
+                    ctx.fillText(`P${index + 1}
+(${point.percentage}%)`, point.x + 12, point.y + 4);
+
+                    ctx.shadowBlur = 0; 
+
+                });
+
+ 
+
+                ctx.restore(); 
+
+            }
+
+ 
+
+if (sliderVal > 0 && sliderVal < 100) {
+
+ctx.globalCompositeOperation = 'source-over';
+
+                
+
+                ctx.beginPath();
+
+                ctx.moveTo(splitX, 0);
+
+                ctx.lineTo(splitX, canvas.height);
+
+ctx.lineWidth = Math.max(2, canvas.width * 0.003);
+
+                ctx.strokeStyle = '#ffffff';
+
+                ctx.shadowColor = 'rgba(0,0,0,0.6)';
+
+                ctx.shadowBlur = 6;
+
+                ctx.stroke();
+
+                ctx.shadowBlur = 0;
+
+ 
+
+                const handleRadius = Math.max(16,
+canvas.width * 0.016);
+
+                ctx.beginPath();
+
+                ctx.arc(splitX, canvas.height / 2,
+handleRadius, 0, Math.PI * 2);
+
+                ctx.fillStyle = '#ffffff';
+
+                ctx.shadowColor = 'rgba(0,0,0,0.4)';
+
+                ctx.shadowBlur = 5;
+
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+
+ 
+
+                ctx.fillStyle = '#475569'; 
+
+ctx.font = `bold ${handleRadius}px sans-serif`;
+
+                ctx.textAlign = 'center';
+
+                ctx.textBaseline = 'middle';
+
+ctx.fillText('⟨ ⟩', splitX, canvas.height / 2);
+
+                
+
+                ctx.textAlign = 'left';
+
+                ctx.textBaseline = 'alphabetic';
+
+            }
+
+ 
+
+            if (activeGrid) {
+
+ctx.globalCompositeOperation = 'source-over';
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+
+ctx.lineWidth = Math.max(1.5, canvas.width * 0.002);
+
+                ctx.shadowColor = 'rgba(0,0,0,0.8)';
+
+                ctx.shadowBlur = 6;
+
+ 
+
+                let w = canvas.width;
+
+                let h = canvas.height;
+
+ 
+
+                if (activeGrid === 'thirds') {
+
+                    ctx.beginPath();
+
+                    ctx.moveTo(w/3, 0); ctx.lineTo(w/3, h);
+
+                    ctx.moveTo(2*w/3, 0); ctx.lineTo(2*w/3,
+h);
+
+                    ctx.moveTo(0, h/3); ctx.lineTo(w, h/3);
+
+                    ctx.moveTo(0, 2*h/3); ctx.lineTo(w,
+2*h/3);
+
+                    ctx.stroke();
+
+                } else if (activeGrid === 'golden') {
+
+                    let phiInv = 0.381966;
+
+                    let phi = 0.618034;
+
+                    ctx.beginPath();
+
+                    ctx.moveTo(w*phiInv, 0);
+ctx.lineTo(w*phiInv, h);
+
+                    ctx.moveTo(w*phi, 0); ctx.lineTo(w*phi,
+h);
+
+                    ctx.moveTo(0, h*phiInv); ctx.lineTo(w,
+h*phiInv);
+
+                    ctx.moveTo(0, h*phi); ctx.lineTo(w,
+h*phi);
+
+                    ctx.stroke();
+
+                } else if (activeGrid === 'triangle') {
+
+                    ctx.beginPath();
+
+                    ctx.moveTo(0, 0); ctx.lineTo(w, h); 
+
+                    
+
+                    let ix = (h*h*w) / (h*h + w*w);
+
+                    let iy = (h/w) * ix;
+
+                    ctx.moveTo(0, h); ctx.lineTo(ix, iy); 
+
+ctx.moveTo(w, 0); ctx.lineTo(w - ix, h - iy);
+
+                    ctx.stroke();
+
+                } else if (activeGrid === 'spiral') {
+
+                    let cx = 0, cy = 0;
+
+                    let cw = w, ch = h;
+
+                    
+
+                    if (w / h > 1.618) { cw = h * 1.618;
+cx = (w - cw) / 2; }
+
+else { ch = w / 1.618; cy = (h - ch) / 2; }
+
+ 
+
+                    ctx.beginPath();
+
+                    let state = 0; 
+
+                    for(let i=0; i<12; i++){
+
+                        let r = (state % 2 === 0) ? ch : cw;
+
+                        if(r < 2) break;
+
+                        
+
+                        ctx.rect(cx, cy, state%2===0?r:cw,
+state%2===0?ch:r);
+
+ 
+
+                        if (state === 0) {
+
+                            ctx.arc(cx + r, cy + r, r,
+Math.PI, 1.5 * Math.PI);
+
+                            cx += r; cw -= r;
+
+                        } else if (state === 1) {
+
+ctx.arc(cx, cy + r, r, 1.5 * Math.PI, 2 * Math.PI);
+
+                            cy += r; ch -= r;
+
+                        } else if (state === 2) {
+
+ctx.arc(cx, cy, r, 0, 0.5 * Math.PI);
+
+                            cw -= r;
+
+                        } else if (state === 3) {
+
+ctx.arc(cx + cw, cy, r, 0.5 * Math.PI, Math.PI);
+
+                            ch -= r;
+
+                        }
+
+                        state = (state + 1) % 4;
+
+                    }
+
+                    ctx.stroke();
+
+                }
+
+                ctx.shadowBlur = 0; 
+
+            }
+
+ 
+
+            animationId = requestAnimationFrame(animate);
+
+        }
+
+ 
+
+        // --- RƏNG İYERARXİYASI MƏNTİQİ ---
+
+        function hexToRgb(hex) {
+
+            const r = parseInt(hex.slice(1, 3), 16);
+
+            const g = parseInt(hex.slice(3, 5), 16);
+
+            const b = parseInt(hex.slice(5, 7), 16);
+
+            return `${r}, ${g}, ${b}`;
+
+        }
+
+ 
+
+        function hexToCmyk(hex) {
+
+            const r = parseInt(hex.slice(1, 3), 16) / 255;
+
+            const g = parseInt(hex.slice(3, 5), 16) / 255;
+
+            const b = parseInt(hex.slice(5, 7), 16) / 255;
+
+            
+
+            let k = Math.min(1 - r, 1 - g, 1 - b);
+
+            let c = (1 - r - k) / (1 - k) || 0;
+
+            let m = (1 - g - k) / (1 - k) || 0;
+
+            let y = (1 - b - k) / (1 - k) || 0;
+
+            
+
+return `${Math.round(c * 100)}%, ${Math.round(m * 100)}%, ${Math.round(y * 100)}%, ${Math.round(k * 100)}%`;
+
+        }
+
+ 
+
+        window.toggleColorLock = function(index, hex, name,
+pantone, event) {
+
+            event.stopPropagation();
+
+            if (lockedColors[index]) {
+
+                lockedColors[index] = null;
+
+            } else {
+
+lockedColors[index] = { hex, name, pantone };
+
+            }
+
+            renderPalette(currentRenderedPalette); 
+
+            preloadedPalette = null;
+
+            if (!isFetchingPalette) {
+
+                setTimeout(triggerPreload, 100);
+
+            }
+
+        };
+
+ 
+
+        window.toggleColorLove = function(hex, name,
+pantone, event) {
+
+            event.stopPropagation();
+
+const existingIndex = savedColors.findIndex(c => c.hex === hex);
+
+            if (existingIndex > -1) {
+
+                savedColors.splice(existingIndex, 1);
+
+            } else {
+
+                savedColors.push({ hex, name, pantone });
+
+            }
+
+            renderPalette(currentRenderedPalette); 
+
+            renderSavedColors(); 
+
+        };
+
+ 
+
+        window.toggleColorDetails = function(index, event) {
+
+            event.stopPropagation();
+
+const detailsPanel = document.getElementById(`details-${index}`);
+
+            if (detailsPanel.classList.contains('hidden')) {
+
+                detailsPanel.classList.remove('hidden');
+
+                detailsPanel.classList.add('flex');
+
+            } else {
+
+                detailsPanel.classList.add('hidden');
+
+                detailsPanel.classList.remove('flex');
+
+            }
+
+        };
+
+ 
+
+        function renderSavedColors() {
+
+const section = document.getElementById('savedColorsSection');
+
+const list = document.getElementById('savedColorsList');
+
+            if (savedColors.length === 0) {
+
+                section.classList.add('hidden');
+
+            } else {
+
+                section.classList.remove('hidden');
+
+                list.innerHTML = '';
+
+                savedColors.forEach((c, index) => {
+
+const wrapper = document.createElement('div');
+
+wrapper.className = 'relative group cursor-pointer flex items-center justify-center';
+
+                    
+
+const btn = document.createElement('button');
+
+btn.className = 'w-7 h-7 rounded-full shadow-sm border border-slate-200 transition-transform group-hover:scale-105';
+
+                    btn.style.backgroundColor = c.hex;
+
+btn.title = `${c.name} (${c.hex}) - ${c.pantone || ''}`;
+
+                    
+
+const tooltip = document.createElement('div');
+
+tooltip.className = 'absolute -top-7 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white text-[9px] font-bold px-2 py-1 rounded opacity-0 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-md';
+
+tooltip.innerText = currentLang === 'az' ? 'Kopyalandı!' : (currentLang === 'ru' ? 'Скопировано!' : 'Copied!');
+
+ 
+
+const delBtn = document.createElement('button');
+
+delBtn.className = 'absolute -top-1.5 -right-1.5 bg-white text-rose-500 rounded-full w-4 h-4 flex items-center justify-center shadow-md border border-slate-100 opacity-0 group-hover:opacity-100 transition-all hover:bg-rose-50 hover:scale-110 z-10 cursor-pointer';
+
+delBtn.innerHTML = '<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>';
+
+delBtn.title = currentLang === 'az' ? 'Siyahıdan Çıxar' : (currentLang === 'ru' ? 'Удалить' : 'Remove');
+
+ 
+
+                    btn.onclick = (e) => {
+
+                        e.stopPropagation();
+
+                        copyToClipboard(c.hex);
+
+                       
+tooltip.classList.remove('opacity-0');
+
+                       
+tooltip.classList.add('opacity-100');
+
+                        setTimeout(() => {
+
+                            tooltip.classList.remove('opacity-100');
+
+                           
+tooltip.classList.add('opacity-0');
+
+                        }, 1500);
+
+                    };
+
+ 
+
+                    delBtn.onclick = (e) => {
+
+                        e.stopPropagation();
+
+                        savedColors.splice(index, 1); 
+
+                        renderSavedColors(); 
+
+if (currentRenderedPalette) renderPalette(currentRenderedPalette);
+
+                    };
+
+ 
+
+                    wrapper.appendChild(btn);
+
+                    wrapper.appendChild(tooltip);
+
+                    wrapper.appendChild(delBtn);
+
+                    list.appendChild(wrapper);
+
+                });
+
+            }
+
+        }
+
+ 
+
+        function renderPalette(paletteData) {
+
+            currentRenderedPalette = paletteData;
+
+const container = document.getElementById('paletteContainer');
+
+           
+document.getElementById('paletteTheme').innerText = paletteData.theme;
+
+document.getElementById('paletteMood').innerText = paletteData.mood;
+
+           
+document.getElementById('paletteInfoBox').classList.remove('hidden');
+
+            
+
+            const t = translations[currentLang];
+
+            container.innerHTML = '';
+
+            
+
+            paletteData.colors.forEach((color, index) =>
+{
+
+                const hex = color.hex.replace('#', '');
+
+                const r = parseInt(hex.substr(0, 2), 16);
+
+                const g = parseInt(hex.substr(2, 2), 16);
+
+                const b = parseInt(hex.substr(4, 2), 16);
+
+const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+
+const textColor = (yiq >= 128) ? 'text-slate-900' : 'text-white';
+
+const shadowClass = (yiq >= 128) ? '' : 'drop-shadow-md';
+
+const badgeBg = (yiq >= 128) ? 'bg-black/10 border-black/20' : 'bg-white/20 border-white/30';
+
+ 
+
+const isLocked = lockedColors[index] !== null;
+
+                const lockIcon = isLocked 
+
+? `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path
+fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+clip-rule="evenodd"></path></svg>`
+
+: `<svg class="w-4 h-4" fill="none" stroke="currentColor"
+stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>`;
+
+const lockBtnClass = isLocked ? 'bg-slate-900 text-white border-slate-900 shadow-md opacity-100 scale-105' :
+`${badgeBg} ${textColor} opacity-0 group-hover:opacity-100 hover:scale-105`;
+
+ 
+
+                const isLoved = savedColors.some(c =>
+c.hex === color.hex);
+
+                const loveIcon = isLoved
+
+? `<svg class="w-4 h-4 text-rose-500" fill="currentColor" viewBox="0 0 24 24"><path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z"></path></svg>`
+
+: `<svg class="w-4 h-4" fill="none" stroke="currentColor"
+stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"></path></svg>`;
+
+const loveBtnClass = isLoved ? 'bg-rose-50 border-rose-200 shadow-md opacity-100 scale-105 text-rose-500' : `${badgeBg}
+${textColor} opacity-0 group-hover:opacity-100 hover:scale-105`;
+
+ 
+
+                const col = document.createElement('div');
+
+col.className = `flex-1 flex flex-col justify-between px-6 lg:px-8 py-10 transition-all duration-700
+ease-[cubic-bezier(0.25,1,0.5,1)] hover:flex-[2.5] group overflow-hidden relative`;
+
+                col.style.backgroundColor = color.hex;
+
+                
+
+                const safeName = color.name.replace(/'/g, "\\'");  const safePantone = color.pantone ? color.pantone.replace(/'/g, "\\'") : "N/A";  const copyTextStr = currentLang === 'az' ? 'Kopyala' : (currentLang === 'ru' ? 'Копировать' : 'Copy');                  const rgbValue = hexToRgb(color.hex);                  const cmykValue = hexToCmyk(color.hex);                                    const copyBtnClass = `${badgeBg} ${textColor} opacity-0 group-hover:opacity-100 hover:scale-105`;  const copyIcon = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>`;  const detailsIcon = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"></path></svg>`;                     col.innerHTML = `  <div class="flex flex-col gap-2 w-full relative z-10 mt-24 md:mt-32">  <h1 class="text-4xl lg:text-5xl xl:text-6xl font-black leading-none tracking-tight ${textColor} ${shadowClass} transition-transform duration-700 origin-left group-hover:scale-105" style="word-break: break-word;">${color.name}</h1>  <div class="max-h-0 opacity-0 group-hover:max-h-64 group-hover:opacity-100 transition-all duration-700 delay-100 ease-in-out overflow-hidden flex flex-col gap-3 mt-4">  <h2 class="text-lg lg:text-xl font-bold opacity-90 border-b border-current pb-2 mb-1 inline-block w-fit ${textColor} ${shadowClass}">${t.sample_sh1}</h2>  <p class="text-sm lg:text-base opacity-80 leading-relaxed max-w-xs xl:max-w-sm ${textColor} ${shadowClass}">${t.sample_body}</p>                          </div>                      </div>     <div class="flex flex-col items-center mt-auto w-full relative z-10 pb-8">  <h3 class="text-3xl lg:text-4xl font-black uppercase tracking-widest ${textColor} ${shadowClass} mb-4 cursor-pointer transition-transform hover:scale-105" title="${t.copy_btn}" onclick="event.stopPropagation(); copyToClipboard('${color.hex}')">${color.hex}</h3>                            <!-- Gizli Detallar Paneli (Sol hizalanmış) -->  <div id="details-${index}" class="hidden flex-col items-start w-full max-w-[180px] px-4 py-3 mb-4 rounded-xl ${badgeBg} backdrop-blur-md shadow-lg border border-current/10 z-20 transition-all duration-300 text-left">  <p class="text-[11px] font-bold tracking-wide cursor-pointer hover:translate-x-1 transition-transform ${textColor} ${shadowClass} mb-2 w-full flex items-center" title="RGB kopyala" onclick="event.stopPropagation(); copyToClipboard('${rgbValue}')">  <span class="opacity-60 text-[9px] w-10 shrink-0">RGB</span> <span>${rgbValue}</span>                              </p>  <p class="text-[11px] font-bold tracking-wide cursor-pointer hover:translate-x-1 transition-transform ${textColor} ${shadowClass} mb-2 w-full flex items-center" title="CMYK kopyala" onclick="event.stopPropagation(); copyToClipboard('${cmykValue}')">  <span class="opacity-60 text-[9px] w-10 shrink-0">CMYK</span> <span>${cmykValue}</span>                              </p>  <p class="text-[11px] font-bold tracking-wide cursor-pointer hover:translate-x-1 transition-transform ${textColor} ${shadowClass} w-full flex items-center" title="${t.pantone_copy}" onclick="event.stopPropagation(); copyToClipboard('${safePantone}')">  <span class="opacity-60 text-[9px] w-10 shrink-0">PMS</span> <span class="truncate">${safePantone}</span>                              </p>                          </div>     <div class="flex items-center gap-2 lg:gap-3">  <button onclick="event.stopPropagation(); copyToClipboard('${color.hex}')" class="p-2.5 rounded-full backdrop-blur-md transition-all duration-300 z-20 border cursor-pointer ${copyBtnClass}" title="${t.copy_btn}">                                  ${copyIcon}                              </button>  <button onclick="toggleColorDetails(${index}, event)" class="p-2.5 rounded-full backdrop-blur-md transition-all duration-300 z-20 border cursor-pointer ${copyBtnClass}" title="${t.details_hint}">                                  ${detailsIcon}                              </button>  <button onclick="toggleColorLock(${index}, '${color.hex}', '${safeName}', '${safePantone}', event)" class="p-2.5 rounded-full backdrop-blur-md transition-all duration-300 z-20 border cursor-pointer ${lockBtnClass}" title="${isLocked ? t.unlock_hint : t.lock_hint}">                                  ${lockIcon}                              </button>  <button onclick="toggleColorLove('${color.hex}', '${safeName}', '${safePantone}', event)" class="p-2.5 rounded-full backdrop-blur-md transition-all duration-300 z-20 border cursor-pointer ${loveBtnClass}" title="${isLoved ? t.unlove_hint : t.love_hint}">                                  ${loveIcon}                              </button>                          </div>                      </div>                  `;                     col.addEventListener('click', () => copyToClipboard(color.hex));                  container.appendChild(col);              });          }     async function fetchPaletteData(customTheme = null) {              const apiKey = "AIzaSyBrtULVEUZODQF7SiX7mM7Qs7Q5UswWJUQ";               const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;     const langName = currentLang === 'az' ? 'Azerbaijani' : currentLang === 'ru' ? 'Russian' : 'English';                            let themeInstruction = "Pick a random, interesting theme (e.g., Cyberpunk City, Autumn Leaves, Minimalist Architecture, Retro 80s Synthwave, Deep Ocean, etc.).";              if (customTheme) {  themeInstruction = `Base the colors STRICTLY on this specific theme/concept/keyword requested by the user: "${customTheme}". Make sure the palette perfectly represents it.`;              }     const hasLocks = lockedColors.some(c => c !== null);              let lockInstruction = "";              if (hasLocks) {  const lockDetails = lockedColors.map((c, i) => c ? `Color ${i+1}: MUST BE EXACTLY hex "${c.hex}", name "${c.name}", and pantone "${c.pantone}"` : `Color ${i+1}: Generate new harmonious color`).join("\n");  lockInstruction = `\nCRITICAL REQUIREMENT: The user has locked certain colors. You MUST keep the locked colors exactly as specified below, and only generate new colors for the unlocked spots to create a harmonious palette around the locked ones:\n${lockDetails}\n`;              }                 const prompt = `Generate a highly aesthetic, creative, and harmonious 5-color palette. ${themeInstruction} ${lockInstruction}  Respond ONLY with a valid JSON object matching this exact schema:              {  "theme": "Creative name for the palette theme (in ${langName})",  "mood": "1 short sentence explaining the psychological mood or vibe of these colors (in ${langName})",                  "colors": [                      {  "hex": "${lockedColors[0] ? lockedColors[0].hex : '#RRGGBB'}",  "name": "${lockedColors[0] ? lockedColors[0].name : 'Creative color name (in ' + langName + ')'}",  "pantone": "${lockedColors[0] ? lockedColors[0].pantone : 'Closest Pantone match (e.g., PMS 2035 C)'}"                      },                      {  "hex": "${lockedColors[1] ? lockedColors[1].hex : '#RRGGBB'}",  "name": "${lockedColors[1] ? lockedColors[1].name : 'Creative color name (in ' + langName + ')'}",  "pantone": "${lockedColors[1] ? lockedColors[1].pantone : 'Closest Pantone match (e.g., PMS 2035 C)'}"                      },                      {  "hex": "${lockedColors[2] ? lockedColors[2].hex : '#RRGGBB'}",  "name": "${lockedColors[2] ? lockedColors[2].name : 'Creative color name (in ' + langName + ')'}",  "pantone": "${lockedColors[2] ? lockedColors[2].pantone : 'Closest Pantone match (e.g., PMS 2035 C)'}"                      },                      {  "hex": "${lockedColors[3] ? lockedColors[3].hex : '#RRGGBB'}",  "name": "${lockedColors[3] ? lockedColors[3].name : 'Creative color name (in ' + langName + ')'}",  "pantone": "${lockedColors[3] ? lockedColors[3].pantone : 'Closest Pantone match (e.g., PMS 2035 C)'}"                      },                      {  "hex": "${lockedColors[4] ? lockedColors[4].hex : '#RRGGBB'}",  "name": "${lockedColors[4] ? lockedColors[4].name : 'Creative color name (in ' + langName + ')'}",  "pantone": "${lockedColors[4] ? lockedColors[4].pantone : 'Closest Pantone match (e.g., PMS 2035 C)'}"                      }                  ]              }`;                 const payload = {  contents: [{ role: "user", parts: [{ text: prompt }] }],  generationConfig: { responseMimeType: "application/json", maxOutputTokens: 1024 }              };                 let response, retries = 0;
+              while (retries < 3) {
+                response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (response.status === 429) { await new Promise(r => setTimeout(r, 2000 * (retries + 1))); retries++; continue; }
+                break;
+              }
+              if (!response.ok) throw new Error('API Error ' + response.status);              const data = await response.json();  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";                            const cleanText = text.replace(/```json\n?/gi, '').replace(/```\n?/g, '').trim();              let parsed = JSON.parse(cleanText);     if (parsed.colors && parsed.colors.length === 5) {                  for (let i = 0; i < 5; i++) {                      if (lockedColors[i]) {  parsed.colors[i].hex = lockedColors[i].hex;  parsed.colors[i].name = lockedColors[i].name;  parsed.colors[i].pantone = lockedColors[i].pantone;                      }                  }              }              return parsed;          }             async function translateCurrentPalette() {              document.getElementById('paletteLoading').classList.remove('hidden');              const apiKey = "AIzaSyBrtULVEUZODQF7SiX7mM7Qs7Q5UswWJUQ";   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;     const langName = currentLang === 'az' ? 'Azerbaijani' : currentLang === 'ru' ? 'Russian' : 'English';                const prompt = `Translate the following color palette's 'theme', 'mood', and color 'name' fields into ${langName}.
+
+            Do NOT change the hex codes or pantone values. 
+
+Respond ONLY with a valid JSON object matching this exact schema:
+
+            {
+
+"theme": "Translated theme",
+
+"mood": "Translated mood",
+
+                "colors": [
+
+                    {"hex": "#RRGGBB",
+"name": "Translated name", "pantone": "Original pantone"},
+
+                    {"hex": "#RRGGBB",
+"name": "Translated name", "pantone": "Original pantone"},
+
+                    {"hex": "#RRGGBB",
+"name": "Translated name", "pantone": "Original pantone"},
+
+                    {"hex": "#RRGGBB",
+"name": "Translated name", "pantone": "Original pantone"},
+
+                    {"hex": "#RRGGBB",
+"name": "Translated name", "pantone": "Original pantone"}
+
+                ]
+
+            }
+
+Original Palette: ${JSON.stringify(currentRenderedPalette)}`;
+
+ 
+
+            const payload = {
+
+contents: [{ role: "user", parts: [{ text: prompt }] }],
+
+generationConfig: { responseMimeType: "application/json", maxOutputTokens: 1024 }
+
+            };
+
+ 
+
+            try {
+
+                const response = await fetch(url, {
+
+                    method: 'POST',
+
+headers: { 'Content-Type': 'application/json' },
+
+                    body: JSON.stringify(payload)
+
+                });
+
+                
+
+if (!response.ok) throw new Error("API Error");
+
+                const data = await response.json();
+
+const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+
+                
+
+const cleanText = text.replace(/```json\n?/gi, '').replace(/```\n?/g, '').trim();
+
+const translatedPalette = JSON.parse(cleanText);
+
+                
+
+                renderPalette(translatedPalette);
+
+                preloadedPalette = null;
+
+                isFetchingPalette = false; 
+
+                setTimeout(triggerPreload, 100);
+
+                
+
+            } catch (error) {
+
+                console.error(error);
+
+            } finally {
+
+               
+document.getElementById('paletteLoading').classList.add('hidden');
+
+            }
+
+        }
+
+ 
+
+        async function triggerPreload() {
+
+            if (isFetchingPalette) return;
+
+            isFetchingPalette = true;
+
+            
+
+            if (isUserWaiting) {
+
+               
+document.getElementById('paletteLoading').classList.remove('hidden');
+
+            }
+
+ 
+
+            try {
+
+const paletteData = await fetchPaletteData(currentSearchTheme);
+
+ 
+
+                if (isUserWaiting) {
+
+                    renderPalette(paletteData);
+
+                    isUserWaiting = false;
+
+                    document.getElementById('paletteLoading').classList.add('hidden');
+
+                    isFetchingPalette = false;
+
+                    setTimeout(triggerPreload, 500);
+
+                } else {
+
+                    preloadedPalette = paletteData;
+
+                    isFetchingPalette = false;
+
+                }
+
+            } catch (error) {
+
+                console.error(error);
+
+                const fallbackColors = [
+
+{hex: "#050505", name: "Midnight Void", pantone: "PMS Black 6 C"},
+
+{hex: "#3B0764", name: "Deep Neon", pantone: "PMS 2627 C"},
+
+{hex: "#D946EF", name: "Cyber Pink", pantone: "PMS 806 C"},
+
+{hex: "#F43F5E", name: "Rose Warning", pantone: "PMS 1788 C"},
+
+{hex: "#FACC15", name: "Electric Sun", pantone: "PMS Yellow 012 C"}
+
+                ];
+
+                for (let i = 0; i < 5; i++) {
+
+if (lockedColors[i]) fallbackColors[i] = { ...lockedColors[i] };
+
+                }
+
+ 
+
+                const fallback = {
+
+                    theme: "Retro Neons (Xəta)",
+mood: "Səhv baş verdiyi üçün ehtiyat palitra göstərilir.",
+
+                    colors: fallbackColors
+
+                };
+
+                
+
+                if (isUserWaiting) {
+
+                    renderPalette(fallback);
+
+                    isUserWaiting = false;
+
+                   
+document.getElementById('paletteLoading').classList.add('hidden');
+
+                    isFetchingPalette = false;
+
+                } else {
+
+                    preloadedPalette = fallback;
+
+                    isFetchingPalette = false;
+
+                }
+
+            }
+
+        }
+
+ 
+
+        function handlePaletteRequest() {
+
+            if (preloadedPalette) {
+
+                renderPalette(preloadedPalette);
+
+                preloadedPalette = null;
+
+               
+document.getElementById('paletteLoading').classList.add('hidden');
+
+                triggerPreload();
+
+            } else {
+
+                isUserWaiting = true;
+
+                if (!isFetchingPalette) {
+
+                    triggerPreload();
+
+                } else {
+
+                   
+document.getElementById('paletteLoading').classList.remove('hidden');
+
+                }
+
+            }
+
+        }
+
+ 
+
+        async function handleCustomSearch() {
+
+const input = document.getElementById('themeInput');
+
+            const theme = input.value.trim();
+
+            currentSearchTheme = theme || null; 
+
+            
+
+            input.blur(); 
+
+            document.getElementById('paletteLoading').classList.remove('hidden');
+
+            isUserWaiting = false; 
+
+            
+
+            try {
+
+const paletteData = await fetchPaletteData(currentSearchTheme);
+
+                renderPalette(paletteData);
+
+                preloadedPalette = null;
+
+                isFetchingPalette = false; 
+
+                setTimeout(triggerPreload, 100);
+
+            } catch(e) {
+
+alert(translations[currentLang].error_msg || "Səhv baş verdi.");
+
+            } finally {
+
+               
+document.getElementById('paletteLoading').classList.add('hidden');
+
+            }
+
+        }
+
+ 
+
+       
+document.getElementById('searchThemeBtn').addEventListener('click',
+handleCustomSearch);
+
+       
+document.getElementById('themeInput').addEventListener('keydown', (e) => {
+
+            if (e.key === 'Enter') {
+
+                e.preventDefault();
+
+                handleCustomSearch();
+
+            }
+
+        });
+
+        
+
+        document.getElementById('regenPaletteBtn').addEventListener('click',
+() => {
+
+            if (isColorViewActive) {
+
+                handlePaletteRequest();
+
+            }
+
+        });
+
+ 
+
+        document.addEventListener('keydown', (e) => {
+
+if (e.code === 'Space' && isColorViewActive) {
+
+if (document.activeElement.tagName === 'INPUT') return;
+
+                e.preventDefault(); 
+
+                handlePaletteRequest();
+
+            }
+
+        });
+
+ 
+
+        // --- DRAGGABLE INFO BOX LOGIC ---
+
+        function setupDraggable(element) {
+
+            let isDragging = false;
+
+            let startX, startY, initialLeft, initialTop;
+
+ 
+
+            const dragStart = (e) => {
+
+                if (e.target.closest('button')) return; 
+
+                
+
+                isDragging = true;
+
+const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+
+const clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+
+                
+
+const rect = element.getBoundingClientRect();
+
+                initialLeft = rect.left;
+
+                initialTop = rect.top;
+
+                startX = clientX;
+
+                startY = clientY;
+
+ 
+
+                element.style.right = 'auto';
+
+                element.style.bottom = 'auto';
+
+                element.style.left = initialLeft + 'px';
+
+                element.style.top = initialTop + 'px';
+
+                
+
+                element.classList.remove('cursor-grab');
+
+                element.classList.add('cursor-grabbing');
+
+            };
+
+ 
+
+            const dragEnd = () => {
+
+                isDragging = false;
+
+                element.classList.add('cursor-grab');
+
+                element.classList.remove('cursor-grabbing');
+
+            };
+
+ 
+
+            const dragMove = (e) => {
+
+                if (!isDragging) return;
+
+                e.preventDefault(); 
+
+ 
+
+const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+
+const clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+
+ 
+
+                const dx = clientX - startX;
+
+                const dy = clientY - startY;
+
+ 
+
+                let newLeft = initialLeft + dx;
+
+                let newTop = initialTop + dy;
+
+                
+
+const maxLeft = window.innerWidth - element.offsetWidth;
+
+const maxTop = window.innerHeight - element.offsetHeight;
+
+                
+
+                newLeft = Math.max(0, Math.min(newLeft,
+maxLeft));
+
+                newTop = Math.max(0, Math.min(newTop,
+maxTop));
+
+ 
+
+                element.style.left = newLeft + 'px';
+
+                element.style.top = newTop + 'px';
+
+            };
+
+ 
+
+            element.addEventListener('mousedown',
+dragStart);
+
+            document.addEventListener('mouseup', dragEnd);
+
+            document.addEventListener('mousemove',
+dragMove);
+
+ 
+
+            element.addEventListener('touchstart',
+dragStart, {passive: false});
+
+            document.addEventListener('touchend', dragEnd);
+
+            document.addEventListener('touchmove', dragMove,
+{passive: false});
+
+        }
+
+ 
+
+       
+setupDraggable(document.getElementById('paletteInfoBox'));
+
+ 
+
+    </script>
+
 </body>
+
 </html>
